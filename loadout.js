@@ -278,10 +278,76 @@ function renderLoadout() {
       </div>
     </div>
     <div class="summary lo-cards">${cards}</div>
+    ${duelSection(ship, now)}
     <p class="sub">Click a slot to compare every part that fits it. ▲▼ compare with the stock part. Prices are the cheapest reported in ${$('lo-system').value ? esc($('lo-system').value) : 'any system'}.</p>
     ${sections}
     ${shoppingList(slots, changed)}`;
 }
+
+// ---------- duel estimate: your build against another ship's stock loadout ----------
+
+let loVs = (() => { try { return localStorage.getItem('sc-companion-vs') || ''; } catch { return ''; } })();
+let loVsTurrets = true;
+
+// Seconds to bring down shields (damage beyond their regen), then armor and hull. Every shot hits, no resistances.
+function timeToKill(dps, target) {
+  if (!(dps > 0)) return null;
+  const shieldHp = target.shield?.hp || 0;
+  const regen = target.shield?.regen || 0;
+  const shieldTime = shieldHp ? (dps > regen ? shieldHp / (dps - regen) : Infinity) : 0;
+  return { shieldTime, hullTime: ((target.hp || 0) + (target.armor?.hp || 0)) / dps };
+}
+
+function ttkText(t) {
+  if (!t) return '—';
+  const total = t.shieldTime + t.hullTime;
+  if (!isFinite(total)) return 'Never (shield regen beats your DPS)';
+  return `${fmt1(total)} s`;
+}
+
+function duelSection(ship, now) {
+  const fighters = (shipsData?.ships || []).filter((s) => s.kind === 'ship' && (s.hp || s.shield?.hp) && s.id !== ship?.id).sort((a, b) => a.n.localeCompare(b.n));
+  const target = fighters.find((s) => s.id === loVs) || null;
+  const pick = `<label>Against
+      <select id="lo-vs"><option value="">Choose a ship…</option>${fighters.map((s) => `<option value="${esc(s.id)}"${s.id === loVs ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}</select>
+    </label>
+    <label class="check"><input id="lo-vs-turrets" type="checkbox"${loVsTurrets ? ' checked' : ''}> Count turrets (crewed)</label>`;
+  if (!target || !ship) {
+    return `<details class="more duel"${loVs ? ' open' : ''}><summary>Duel estimate: how long to destroy another ship</summary><div class="form">${pick}</div></details>`;
+  }
+  const yourDps = now.pilot + (loVsTurrets ? now.turret : 0);
+  const theirDps = (target.weap?.dps || 0) + (loVsTurrets ? target.weap?.tdps || 0 : 0);
+  const you = { hp: ship.hp, armor: ship.armor, shield: { hp: now.shield, regen: now.regen } };
+  const mine = timeToKill(yourDps, target);
+  const theirs = timeToKill(theirDps, you);
+  const a = mine ? mine.shieldTime + mine.hullTime : Infinity;
+  const b = theirs ? theirs.shieldTime + theirs.hullTime : Infinity;
+  const verdict = !isFinite(a) && !isFinite(b) ? 'Neither can win by guns alone'
+    : a < b ? `You win, ${isFinite(b) ? `${fmt1(b - a)} s ahead` : 'they can\'t get through'}` : a > b ? `They win, ${isFinite(a) ? `${fmt1(a - b)} s ahead` : 'you can\'t get through'}` : 'Even';
+  const side = (label, dps, t, def) => `<div class="card"><div class="label">${label}</div><div class="value">${ttkText(t)}</div>
+    <div class="sub">${n0(dps)} DPS · shields ${t ? (isFinite(t.shieldTime) ? `${fmt1(t.shieldTime)} s` : 'never') : '—'}, then hull ${t ? `${fmt1(t.hullTime)} s` : '—'}<br>Target: ${n0(def.shield?.hp || 0)} shield HP (${n0(def.shield?.regen || 0)} / s regen), ${n0((def.hp || 0) + (def.armor?.hp || 0))} hull and armor HP</div></div>`;
+  return `<details class="more duel" open><summary>Duel estimate: how long to destroy another ship</summary>
+    <div class="form">${pick}</div>
+    <div class="summary">
+      ${side(`You destroy the ${esc(target.n)} in`, yourDps, mine, target)}
+      ${side(`A stock ${esc(target.n)} destroys you in`, theirDps, theirs, you)}
+      <div class="card ${a < b ? 'highlight' : ''}"><div class="label">Who wins a slugfest</div><div class="value ${a < b ? 'good' : a > b ? 'bad' : ''}">${verdict}</div><div class="sub">Missiles not counted: you carry ${n0(now.missiles)} damage, they carry ${n0(target.weap?.missiles?.dmg || 0)}.</div></div>
+    </div>
+    <p class="sub">A rough guide: it assumes every shot hits and ignores damage types, armor resistances, distortion, piloting and power management. Use it to compare builds, not to predict a real fight.</p>
+  </details>`;
+}
+
+$('lo-body').addEventListener('change', (e) => {
+  if (e.target.id === 'lo-vs') {
+    loVs = e.target.value;
+    try { localStorage.setItem('sc-companion-vs', loVs); } catch {}
+    renderLoadout();
+    document.getElementById('lo-vs')?.focus();
+  } else if (e.target.id === 'lo-vs-turrets') {
+    loVsTurrets = e.target.checked;
+    renderLoadout();
+  }
+});
 
 function partName(p, slot) {
   if (!p) return `<span class="muted">${esc(slot?.dn || 'Empty')}</span>`;

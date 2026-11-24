@@ -1,10 +1,10 @@
 # SC Companion
 
-A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
+A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
 
 Live site: https://ziirqoh.github.io/sc-companion/
 
-The front page (`#/`) shows live stats and a highlight from each tool. The tools are grouped under **Trade Companion** (`#/trade/...`) and **Salvage Companion** (`#/salvage/...`).
+The front page (`#/`) shows live stats and a highlight from each tool. The tools are grouped under **Trade Companion** (`#/trade/...`), **Mining Companion** (`#/mining/...`), **Salvage Companion** (`#/salvage/...`), **Ships** (`#/ships/...`), the **Item Finder** (`#/items`) and **Tools** (`#/tools/...`).
 
 The header has a dark/light theme switch (it follows your system setting until you choose) and a language menu (English, French, German, Spanish). The page is written in English; `i18n.js` holds the translations and swaps the text as it appears. Place, commodity and ship names stay in English, as in the game. To translate new text, add a row to `STRINGS` in `i18n.js`.
 
@@ -18,6 +18,34 @@ The header has a dark/light theme switch (it follows your system setting until y
 | **Multi-Sell** | Add up to 6 commodities you carry, with SCU and where you bought each one. It ranks the places that buy all of them by total profit (revenue minus what you paid, capped by each shop's demand), compares that with selling each at its own best place, and shows a commodity-by-commodity breakdown. You can sell anywhere, in one system, or at one place you choose. |
 | **Best Routes** | Enter your investment and cargo space. It recommends what to buy, how many SCU, where to buy it and where to sell it, and can mix several goods on one route to fill your hold. Each route shows stock at the buy shop and demand at the sell shop. You can filter by start location, system, data age and illegal goods. |
 | **Commodity Guide** | Lists every commodity with its kind, risks (illegal, QT-volatile, perishable, explosive), cheapest buy, best sell and a wiki link. |
+| **Hauling Contracts** | Enter your hauling contracts (pay, SCU, your time estimate, stops). It ranks them by aUEC per hour, per SCU and per stop, and compares them with a commodity run from Best Routes with the same hold. |
+
+## Mining Companion
+
+| Tab | What it does |
+|---|---|
+| **Sell Ore** | Add the ore and gems you carry, raw or refined, in SCU (gems in cSCU: 0.25 SCU = 25 cSCU). It ranks the best single place to sell everything, compares that with selling each at its own best place, says when an ore can't be sold raw, and lists the best price for every ore as mined and refined. |
+| **Refinery** | Choose an ore to see each refinery's yield bonus for it, its capacity and the best place nearby to sell the refined ore. Type in the refinery terminal's quote for each method (yield, cost, time) to compare profit and profit per hour, and start a timer for the job. |
+| **Mining Guide** | Mining by hand, with a ROC or with a ship, step by step, lasers, modules and gadgets, refining and staying safe. |
+
+Refined ore prices come from the trade data. Raw ore prices, refinery yield bonuses, capacities and methods come from `data/mining.json`, which `scripts/extras.mjs` builds on every run.
+
+Rock scan signatures are not included: no source we checked publishes them for the current patch.
+
+## Item Finder
+
+The **Item Finder** (`#/items`) lists every item that players report in game shops: armour, weapons and attachments, clothing, ship components, mining heads, gadgets and more. Search, filter by kind, category and star system, and sort by price. Click an item for every shop that sells it and every shop that buys it back, with the age of each report. `scripts/extras.mjs` builds `data/items.json` about once a day from UEX. The page only downloads it when the tab is opened.
+
+## Tools
+
+| Tab | What it does |
+|---|---|
+| **Crew Split** | Enter what a run earned, its costs and each crew member's shares and out-of-pocket spending. Everyone gets their money back first, then the profit is split by shares. It shows who sends what to whom, copies the split for a group chat, and can add the run to the Session Log. |
+| **Timers** | Timers for refinery jobs, rentals and anything else, with quick presets. They keep counting while the page is closed, can notify you when they finish, and the Tools tab shows how many are running. |
+| **Session Log** | Log each run's activity, earnings, costs and time. It totals profit by activity and shows which pays best per hour. Export it as CSV. |
+| **Quantum Travel** | Choose where you are, where you're going and your ship (or a quantum speed). It shows the distance, a rough quantum travel time with that ship's drive, the route through jump points between systems, whether one tank of quantum fuel is enough, and what's at the destination. It also lists the nearest places with refuel, repair, a refinery, shops and more. |
+
+Crew Split, Timers, the Session Log and the Hauling Contracts you enter are saved only in your browser. Quantum Travel uses `data/travel.json` (player-reported distances, jump points and services from UEX, built about once a day by `scripts/extras.mjs`) and the quantum drives in `data/ships.json`.
 
 ## Salvage Companion
 
@@ -38,7 +66,7 @@ Stats come from the [Star Citizen Wiki API](https://api.star-citizen.wiki) (read
 
 ### Loadout Builder
 
-The **Loadout Builder** tab (`#/ships/loadout/<ship id>`) lets you choose a ship and swap every part you can change in game: guns (pilot and turret), missiles on each rack, mining lasers, shield generators, power plants, coolers, quantum drive and radar. Each slot shows its size, the stock part and the part fitted now, its main stats with ▲▼ against stock, the cheapest price and the shop. Click a slot to compare every part that fits it (bespoke mounts only offer their own parts) with all its stats, and to see every shop that sells the fitted part, with the price and how old the report is. The ship's totals (pilot and turret DPS, missile damage, shield HP and regen, power, cooling, quantum speed and spool, mining laser power) and the upgrade cost update as you go, and a shopping list groups the parts by the cheapest shop. You can limit shops to one star system. The build is saved in the URL, so you can share it with Copy link.
+The **Loadout Builder** tab (`#/ships/loadout/<ship id>`) lets you choose a ship and swap every part you can change in game: guns (pilot and turret), missiles on each rack, mining lasers, shield generators, power plants, coolers, quantum drive and radar. Each slot shows its size, the stock part and the part fitted now, its main stats with ▲▼ against stock, the cheapest price and the shop. Click a slot to compare every part that fits it (bespoke mounts only offer their own parts) with all its stats, and to see every shop that sells the fitted part, with the price and how old the report is. The ship's totals (pilot and turret DPS, missile damage, shield HP and regen, power, cooling, quantum speed and spool, mining laser power) and the upgrade cost update as you go, and a shopping list groups the parts by the cheapest shop. You can limit shops to one star system. The build is saved in the URL, so you can share it with Copy link. **Duel estimate:** pick another ship to see how long your build takes to break its shields and destroy it, how long a stock version of that ship takes to destroy you, and who wins a straight slugfest. It's a rough guide: every shot hits, and damage types, armour resistances, distortion and piloting aren't counted.
 
 `scripts/loadout.mjs` builds `data/loadout.json` about once a day from the Star Citizen Wiki API: each ship's hardpoint tree (which slots can be changed and their sizes) and every part with its stats and the in-game shop prices that UEX players report. The page only downloads it when the tab is opened.
 

@@ -469,3 +469,29 @@ tr.lo-changed td:first-child { border-left: 3px solid var(--accent); }
   .lo-head img { width: 100%; max-width: 100%; }
   .lo-cards .card { flex: 1 1 140px; min-width: 0; }
 }
+
+/* Mining, Item Finder, Tools */
+.nav-badge:not(:empty) { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; text-align: center; }
+input.mini { width: 96px; min-height: 36px; padding: 4px 8px; text-align: right; }
+input.mini.short { width: 60px; }
+.hm { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+#rf-quotes td { vertical-align: middle; }
+.timer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.timer-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.timer-card.done { border-color: var(--good); }
+.timer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.timer-head h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.timer-left { font-family: var(--display); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 6px 0; }
+.timer-card.done .timer-left { color: var(--good); }
+.bar { height: 6px; border-radius: 3px; background: var(--panel-2); overflow: hidden; margin-bottom: 8px; }
+.bar span { display: block; height: 100%; background: var(--accent); }
+.timer-card.done .bar span { background: var(--good); }
+details.duel { margin: 6px 0 14px; }
+details.duel .summary { display: flex; flex-wrap: wrap; gap: 10px; }
+details.duel .card { flex: 1 1 240px; }
+#page-mining h2 small, #page-tools h2 small, #tab-contracts h2 small { font-weight: 400; font-size: 13px; }
+@media (max-width: 600px) {
+  .form label.wide { min-width: 0; flex: 1 1 100%; }
+  .timer-grid { grid-template-columns: 1fr; }
+}
+.card.warn-card { border-color: var(--warn); }

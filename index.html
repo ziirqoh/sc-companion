@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=30">
+  <link rel="stylesheet" href="style.css?v=31">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -42,8 +42,11 @@
   <nav class="main-nav">
     <a class="tab" data-page="home" href="#/">Home</a>
     <a class="tab" data-page="trade" href="#/trade/sell">Trade Companion</a>
+    <a class="tab" data-page="mining" href="#/mining/sell">Mining Companion</a>
     <a class="tab" data-page="salvage" href="#/salvage/sell">Salvage Companion</a>
     <a class="tab" data-page="ships" href="#/ships">Ships</a>
+    <a class="tab" data-page="items" href="#/items">Item Finder</a>
+    <a class="tab" data-page="tools" href="#/tools/split">Tools <span id="tm-badge" class="nav-badge" title="Timers running"></span></a>
   </nav>
 
   <main id="content" tabindex="-1">
@@ -83,6 +86,36 @@
             <h3>Commodity Guide</h3>
             <p>Every tradeable commodity with its risks, cheapest buy, best sell and max margin. Sort by any column.</p>
             <div id="home-commodities" class="feature-live"></div>
+          </a>
+          <a class="feature" href="#/trade/contracts">
+            <div class="feature-icon">⎘</div>
+            <h3>Hauling Contracts</h3>
+            <p>Compare hauling contracts by pay per hour and per SCU, and against a commodity run with the same hold.</p>
+          </a>
+        </div>
+      </section>
+
+      <section class="home-section">
+        <div class="section-head">
+          <h2>Mining Companion</h2>
+          <a class="button" href="#/mining/sell">Open Mining Companion →</a>
+        </div>
+        <div class="feature-grid">
+          <a class="feature" href="#/mining/sell">
+            <div class="feature-icon">◆</div>
+            <h3>Sell Ore</h3>
+            <p>Enter the ore and gems you carry. See the best place to sell all of it, and what every ore is worth raw and refined.</p>
+            <div id="home-mining" class="feature-live"></div>
+          </a>
+          <a class="feature" href="#/mining/refine">
+            <div class="feature-icon">⚗</div>
+            <h3>Refinery</h3>
+            <p>Find the refinery with the best yield for your ore, and compare the terminal's quotes for every method by profit and profit per hour.</p>
+          </a>
+          <a class="feature" href="#/mining/guide">
+            <div class="feature-icon">✎</div>
+            <h3>Mining Guide</h3>
+            <p>Mining by hand, with a ROC or with a ship, step by step, plus lasers, modules and refining.</p>
           </a>
         </div>
       </section>
@@ -125,6 +158,45 @@
             <h3>Every ship, every stat</h3>
             <p>Look up any ship or vehicle: cargo and largest box size, speeds, weapons, missiles, components, shields, quantum drive, and where to buy or rent it in game.</p>
           </a>
+          <a class="feature" href="#/ships/loadout">
+            <div class="feature-icon">⚙</div>
+            <h3>Loadout Builder</h3>
+            <p>Swap a ship's guns, missiles, lasers and components. See the stats, the cost, where to buy each part, and a duel estimate against any other ship.</p>
+          </a>
+          <a class="feature" href="#/items">
+            <div class="feature-icon">⌕</div>
+            <h3>Item Finder</h3>
+            <p>Where to buy any armour, weapon, clothing, component or gadget, the cheapest shop, and which shops buy it back.</p>
+          </a>
+        </div>
+      </section>
+
+      <section class="home-section">
+        <div class="section-head">
+          <h2>Tools</h2>
+          <a class="button" href="#/tools/split">Open Tools →</a>
+        </div>
+        <div class="feature-grid">
+          <a class="feature" href="#/tools/split">
+            <div class="feature-icon">⚖</div>
+            <h3>Crew Split</h3>
+            <p>Share a run's earnings: costs paid back first, then the profit split by shares, with who sends what to whom.</p>
+          </a>
+          <a class="feature" href="#/tools/timers">
+            <div class="feature-icon">⏱</div>
+            <h3>Timers</h3>
+            <p>Refinery jobs, rentals and anything else that takes time, with a notification when it's done.</p>
+          </a>
+          <a class="feature" href="#/tools/log">
+            <div class="feature-icon">☰</div>
+            <h3>Session Log</h3>
+            <p>Log your runs and find out which activity really pays best for you, per hour.</p>
+          </a>
+          <a class="feature" href="#/tools/travel">
+            <div class="feature-icon">➚</div>
+            <h3>Quantum Travel</h3>
+            <p>Distance and travel time with your ship's quantum drive, fuel range, jump points, and the nearest refuel, repair or refinery.</p>
+          </a>
         </div>
       </section>
 
@@ -141,6 +213,7 @@
       <a class="tab" data-tab="multi" href="#/trade/multi">Multi-Sell</a>
       <a class="tab" data-tab="routes" href="#/trade/routes">Best Routes</a>
       <a class="tab" data-tab="commodities" href="#/trade/commodities">Commodity Guide</a>
+      <a class="tab" data-tab="contracts" href="#/trade/contracts">Hauling Contracts</a>
     </nav>
 
     <!-- Sell finder: I'm at this location, what can I buy here and where do I sell it? -->
@@ -255,6 +328,126 @@
         </label>
       </div>
       <div class="table-wrap"><table id="c-table"></table></div>
+    </section>
+
+    <!-- Hauling contracts compared with each other and with a commodity run -->
+    <section id="tab-contracts" class="panel">
+      <p class="hint">Got several hauling contracts on your mobiGlas? Enter what each one pays, how many SCU it moves and how long you think it takes. You'll see which pays best per hour and per SCU, and how that compares with a commodity run from <a href="#/trade/routes">Best Routes</a> with the same hold.</p>
+      <div id="hl-rows" class="crate-rows"></div>
+      <div class="form">
+        <button id="hl-add" type="button">+ Add a contract</button>
+        <label>A trade run takes you (min)
+          <input id="hl-trade-mins" type="number" min="0" step="1" placeholder="30">
+        </label>
+      </div>
+      <div id="hl-empty" class="card">Enter at least one contract's pay to compare it.</div>
+      <div id="hl-results" hidden>
+        <div id="hl-summary" class="summary"></div>
+        <h2>Contracts ranked <small class="muted">· best per hour first</small></h2>
+        <div class="table-wrap"><table id="hl-table"></table></div>
+        <p class="sub">The commodity run uses your Best Routes settings (budget, systems, filters) with a hold as big as your largest contract. Hauling needs no money up front. Trading does, and you can lose the cargo.</p>
+      </div>
+    </section>
+    </div>
+
+    <!-- Mining Companion -->
+    <div id="page-mining" class="page">
+    <nav class="sub-nav">
+      <a class="tab" data-tab="sell" href="#/mining/sell">Sell Ore</a>
+      <a class="tab" data-tab="refine" href="#/mining/refine">Refinery</a>
+      <a class="tab" data-tab="guide" href="#/mining/guide">Mining Guide</a>
+    </nav>
+
+    <section id="tab-mn-sell" class="panel">
+      <p class="hint">Enter the ore and gems you're carrying, raw or refined, and how many SCU. You'll see the best place to sell everything in one stop, the best price for each ore, and below that the price of every ore as mined and refined. Gems and small amounts are counted in cSCU: 100 cSCU = 1 SCU, so 25 cSCU is 0.25 SCU.</p>
+      <p id="mn-loading" class="empty" hidden></p>
+      <div id="mn-rows" class="crate-rows"></div>
+      <div class="form">
+        <button id="mn-add" type="button">+ Add an ore</button>
+        <label>Star system
+          <select id="mn-system"><option value="">All systems</option></select>
+        </label>
+        <label>Prices reported within
+          <select id="mn-age">
+            <option value="24">24 hours</option>
+            <option value="72">3 days</option>
+            <option value="168" selected>7 days</option>
+            <option value="">Any age</option>
+          </select>
+        </label>
+      </div>
+      <div id="mn-empty" class="card">Add what you mined: choose each ore and enter how many SCU. Add several to find one place that buys them all.</div>
+      <div id="mn-results" hidden>
+        <div id="mn-summary" class="summary"></div>
+        <h2>Every place that buys your ore <small class="muted">· places that buy everything come first</small></h2>
+        <div class="table-wrap"><table id="mn-table"></table></div>
+        <h2>Best price for each ore</h2>
+        <div id="mn-cards" class="material-grid"></div>
+      </div>
+      <h2>Ore prices <small class="muted">· best price as mined and refined, with your filters</small></h2>
+      <div class="table-wrap"><table id="mn-prices"></table></div>
+    </section>
+
+    <section id="tab-mn-refine" class="panel">
+      <p class="hint">Choose the ore you want to refine. You'll see which refinery gives the biggest yield bonus for it. Then type in the quote the refinery terminal shows you for each method (yield, cost and time) to see which one makes the most money, in total and per hour.</p>
+      <p id="rf-loading" class="empty" hidden></p>
+      <div class="form">
+        <label class="wide">Ore to refine
+          <select id="rf-ore"></select>
+        </label>
+        <label>Raw SCU (optional)
+          <input id="rf-scu" type="number" min="0" step="0.01" placeholder="0">
+        </label>
+        <label>Star system
+          <select id="rf-system"><option value="">All systems</option></select>
+        </label>
+      </div>
+      <h2>Refineries for this ore <small class="muted">· biggest yield bonus first</small></h2>
+      <div class="table-wrap"><table id="rf-table"></table></div>
+      <h2>Compare the refinery's quotes</h2>
+      <p class="sub">At the refinery terminal, pick your ore and look at each method. Copy the yield, cost and time it shows into the row for that method. <span id="rf-price"></span> <span id="rf-scu-note"></span></p>
+      <div class="table-wrap"><table id="rf-quotes"></table></div>
+      <div class="form" style="margin-top:12px"><button id="rf-clear" type="button">Clear quotes</button></div>
+      <p class="sub">Yield, cost and speed ratings come from UEX. A refinery job keeps running while you're offline. Collect the refined ore at the same refinery, from the terminal's Work Orders.</p>
+    </section>
+
+    <section id="tab-mn-guide" class="panel guide">
+      <div class="note version-note">
+        <p>A general guide. Mining changes between patches. If something in game doesn't match, trust the game.</p>
+      </div>
+      <h2>Three ways to mine</h2>
+      <div class="steps-grid">
+        <div class="step-card"><div class="step-num">1</div><h3>By hand</h3><p>A multi-tool with a mining attachment breaks small gem deposits in caves and on the surface. You carry the gems in your backpack and sell them as they are. No ship needed, and a good way to learn.</p></div>
+        <div class="step-card"><div class="step-num">2</div><h3>Ground vehicle</h3><p>The Greycat ROC (and the two-seat ROC-DS) mines gem clusters on moons and planets. It holds gems in its own hold. Bring it in a ship that can carry it.</p></div>
+        <div class="step-card"><div class="step-num">3</div><h3>Ship</h3><p>The Prospector (solo), the MOLE (up to three lasers) and the bigger industrial ships mine rocks and asteroids. The ore is raw and usually worth refining first.</p></div>
+      </div>
+      <h2>Mining a rock with a ship</h2>
+      <ol class="steps">
+        <li><b>Scan.</b> Switch to mining mode and ping. Rocks show as signatures; fly close and scan one to see its mass, resistance, instability and what it's made of.</li>
+        <li><b>Pick a good rock.</b> Look for a high share of valuable ore. Skip rocks your laser can't break: a high mass with high resistance needs more laser power.</li>
+        <li><b>Fracture.</b> Fire the laser and raise the power until the energy bar sits in the green window, then hold it there until the rock cracks. Too much power overcharges and can blow up in your face.</li>
+        <li><b>Extract.</b> Aim at a fragment with good ore and switch to extraction. The ore fills your ship's hold or ore pods.</li>
+        <li><b>Refine or sell.</b> Raw ore sells at a few terminals, but refining usually pays much more. See the <a href="#/mining/refine">Refinery</a> tab and <a href="#/mining/sell">Sell Ore</a>.</li>
+      </ol>
+      <h2>Make your laser better</h2>
+      <ul>
+        <li>Lasers, modules and gadgets change power, the size of the green window, instability and resistance. Compare every mining laser that fits your ship, with prices, in the <a href="#/ships/loadout">Loadout Builder</a>.</li>
+        <li>Active modules (surges, stampedes…) give a short boost and run out after a few uses. Passive modules always apply.</li>
+        <li>Gadgets are placed on the rock itself to change its properties before you fracture it.</li>
+      </ul>
+      <h2>Refining</h2>
+      <ul>
+        <li>Fly the raw ore to a station with a refinery, open the refinery terminal and start a job. Each method trades yield against cost and time.</li>
+        <li>The <a href="#/mining/refine">Refinery</a> tab compares the methods with live sell prices and starts a <a href="#/tools/timers">timer</a> for the job.</li>
+        <li>Each refinery has its own yield bonus or penalty for each ore, so the same job can give more at a different station.</li>
+      </ul>
+      <h2>Staying safe</h2>
+      <ul>
+        <li>Mining areas are popular with pirates. Watch your radar and don't stay full and slow for long.</li>
+        <li>Splitting with a crew? Use <a href="#/tools/split">Crew Split</a> to share the money fairly.</li>
+        <li>Log each run in the <a href="#/tools/log">Session Log</a> to see what mining earns you per hour.</li>
+      </ul>
+      <div class="sources">Further reading: <a href="https://starcitizen.tools/Mining" target="_blank" rel="noopener">Star Citizen Wiki: Mining</a></div>
     </section>
     </div>
 
@@ -557,6 +750,170 @@
       <div id="lo-body"></div>
     </section>
     </div>
+
+    <!-- Item Finder: where to buy any item -->
+    <div id="page-items" class="page">
+    <section id="tab-items-list" class="panel">
+      <p class="hint">Find where to buy any item in game: armour, weapons and attachments, clothing, ship components, mining heads, gadgets and more. Click an item to see every shop that sells it and every shop that buys it back.</p>
+      <div class="form">
+        <label class="wide">Search
+          <input id="it-search" type="search" placeholder="item, maker or category…">
+        </label>
+        <label>Kind
+          <select id="it-section"><option value="">All kinds</option></select>
+        </label>
+        <label>Category
+          <select id="it-cat"><option value="">All categories</option></select>
+        </label>
+        <label>Star system
+          <select id="it-system"><option value="">All systems</option></select>
+        </label>
+      </div>
+      <p id="it-summary" class="sub"></p>
+      <div class="table-wrap"><table id="it-table"></table></div>
+    </section>
+    </div>
+
+    <!-- Tools -->
+    <div id="page-tools" class="page">
+    <nav class="sub-nav">
+      <a class="tab" data-tab="split" href="#/tools/split">Crew Split</a>
+      <a class="tab" data-tab="timers" href="#/tools/timers">Timers</a>
+      <a class="tab" data-tab="log" href="#/tools/log">Session Log</a>
+      <a class="tab" data-tab="travel" href="#/tools/travel">Quantum Travel</a>
+    </nav>
+
+    <section id="tab-tools-split" class="panel">
+      <p class="hint">Share a run's earnings fairly. Enter what you earned and what it cost, then each crew member's shares and anything they paid out of their own pocket. Everyone gets their money back first, then the profit is split by shares.</p>
+      <div class="form">
+        <label>Earned (aUEC)
+          <input id="sp-earned" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label>Who holds the money
+          <select id="sp-holder"></select>
+        </label>
+      </div>
+      <h2>Costs <small class="muted">· paid from the earnings, like fuel or repairs</small></h2>
+      <div id="sp-costs" class="crate-rows"></div>
+      <div class="form"><button id="sp-add-cost" type="button">+ Add a cost</button></div>
+      <h2>Crew</h2>
+      <div id="sp-crew" class="crate-rows"></div>
+      <div class="form"><button id="sp-add-crew" type="button">+ Add a crew member</button></div>
+      <div id="sp-summary" class="summary"></div>
+      <div class="table-wrap"><table id="sp-table"></table></div>
+      <div class="form" style="margin-top:14px">
+        <button id="sp-copy" type="button">Copy the split</button>
+        <button id="sp-log" type="button" title="Add this run to your Session Log">Add to Session Log</button>
+        <button id="sp-reset" type="button">New run (keep the crew)</button>
+        <span id="sp-copied" class="sub" role="status"></span>
+      </div>
+      <p class="sub">Send money in game from your mobiGlas. Everything here stays in your browser.</p>
+    </section>
+
+    <section id="tab-tools-timers" class="panel">
+      <p class="hint">Keep track of anything that takes time: refinery jobs, rentals, cooldowns, an event starting. Timers keep counting while the page is closed. If you allow notifications, your browser tells you when one finishes.</p>
+      <div class="form">
+        <label class="wide">What for
+          <input id="tm-label" type="text" placeholder="e.g. Quantainium at CRU-L1">
+        </label>
+        <label>Hours
+          <input id="tm-h" type="number" min="0" step="1" placeholder="0">
+        </label>
+        <label>Minutes
+          <input id="tm-m" type="number" min="0" step="1" placeholder="0">
+        </label>
+        <button id="tm-add" type="button">Start timer</button>
+        <button id="tm-notify" type="button" hidden>🔔 Allow notifications</button>
+      </div>
+      <div id="tm-presets" class="fill-from">Quick start:
+        <button class="chip" data-mins="15" data-label="15 minutes">15 min</button>
+        <button class="chip" data-mins="30" data-label="30 minutes">30 min</button>
+        <button class="chip" data-mins="60" data-label="1 hour">1 h</button>
+        <button class="chip" data-mins="180" data-label="3 hours">3 h</button>
+        <button class="chip" data-mins="1440" data-label="Ship rental (1 day)">Rental, 1 day</button>
+        <button class="chip" data-mins="4320" data-label="Ship rental (3 days)">Rental, 3 days</button>
+      </div>
+      <div id="tm-list" class="timer-grid"></div>
+      <div class="form" style="margin-top:14px"><button id="tm-clear" type="button">Remove finished timers</button></div>
+    </section>
+
+    <section id="tab-tools-log" class="panel">
+      <p class="hint">Note what each run earned, what it cost and how long it took. Over time you'll see which activity really pays best for you, per hour. Everything stays in your browser. Export it to a spreadsheet whenever you like.</p>
+      <div class="form">
+        <label>Activity
+          <select id="lg-activity">
+            <option>Trading</option><option>Mining</option><option>Salvage</option><option>Hauling</option>
+            <option>Bounty hunting</option><option>Missions</option><option>Group</option><option>Other</option>
+          </select>
+        </label>
+        <label>Earned (aUEC)
+          <input id="lg-earned" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label>Spent (aUEC)
+          <input id="lg-spent" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+        </label>
+        <label>Time (min)
+          <input id="lg-minutes" type="number" min="0" step="1" placeholder="0">
+        </label>
+        <label class="wide">Note
+          <input id="lg-note" type="text" placeholder="what you did, where…">
+        </label>
+        <button id="lg-add" type="button">Add to log</button>
+      </div>
+      <div class="form">
+        <label>Show
+          <select id="lg-range">
+            <option value="1">Today and yesterday</option>
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="">Everything</option>
+          </select>
+        </label>
+        <button id="lg-export" type="button">Export CSV</button>
+      </div>
+      <div id="lg-summary" class="summary"></div>
+      <h2>By activity</h2>
+      <div class="table-wrap"><table id="lg-stats"></table></div>
+      <h2>Entries</h2>
+      <div class="table-wrap"><table id="lg-table"></table></div>
+    </section>
+
+    <section id="tab-tools-travel" class="panel">
+      <p class="hint">Choose where you are, where you're going and your ship. You'll see the distance, roughly how long the quantum jump takes with your ship's quantum drive, whether one tank of quantum fuel is enough, and what you'll find when you arrive. Distances are reported by players on UEX.</p>
+      <div class="form">
+        <label class="wide">From
+          <select id="tr-from"></select>
+        </label>
+        <button id="tr-swap" type="button" title="Swap from and to">⇄ Swap</button>
+        <label class="wide">To
+          <select id="tr-to"></select>
+        </label>
+        <label class="wide">Your ship
+          <select id="tr-ship"><option value="">Choose your ship…</option></select>
+        </label>
+        <label>Or quantum speed (km/s)
+          <input id="tr-speed" type="number" min="0" step="1000" placeholder="from your ship">
+        </label>
+      </div>
+      <div id="tr-result"></div>
+      <h2>Nearest from where you are</h2>
+      <div class="form">
+        <label>Looking for
+          <select id="tr-service">
+            <option value="refuel">Refuel</option>
+            <option value="repair">Repair</option>
+            <option value="refinery">Refinery</option>
+            <option value="cargo">Trade terminal</option>
+            <option value="shop">Shops</option>
+            <option value="ships">Ship sales or rentals</option>
+            <option value="medical">Medical</option>
+          </select>
+        </label>
+      </div>
+      <div class="table-wrap"><table id="tr-nearby"></table></div>
+      <p class="sub">Click a place to plan the trip there. Upgrade your quantum drive in the <a href="#/ships/loadout">Loadout Builder</a>.</p>
+    </section>
+    </div>
   </main>
 
   <footer>
@@ -564,13 +921,17 @@
     <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
   </footer>
 
-  <script src="i18n.js?v=6"></script>
+  <script src="i18n.js?v=7"></script>
   <script src="shape.js?v=19"></script>
-  <script src="app.js?v=26"></script>
+  <script src="app.js?v=27"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=4"></script>
-  <script src="loadout.js?v=1"></script>
+  <script src="loadout.js?v=2"></script>
   <script src="multisell.js?v=1"></script>
+  <script src="tools.js?v=1"></script>
+  <script src="mining.js?v=1"></script>
+  <script src="items.js?v=1"></script>
+  <script src="contracts.js?v=1"></script>
   <script src="a11y.js?v=2"></script>
 </body>
 </html>

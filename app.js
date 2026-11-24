@@ -964,6 +964,8 @@ function renderAll() {
   renderCommodities();
   renderSalvage(); // salvage.js
   renderMultiSell(); // multisell.js
+  renderMining(); // mining.js
+  renderContracts(); // contracts.js
   renderHome();
 }
 
@@ -1018,15 +1020,19 @@ function renderHome() {
 // ---------- navigation ----------
 // Pages live in the URL hash (#/ and #/trade/<tab>) so links, bookmarks and the back button work.
 
-// Panel ids per section: Trade uses tab-<name>, Salvage uses tab-sv-<name>, Ships uses tab-ships-<name>.
+// Panel ids per section: Trade uses tab-<name>, Salvage tab-sv-<name>, Mining tab-mn-<name>, Ships tab-ships-<name>,
+// Tools tab-tools-<name>. The Item Finder (#/items) has a single panel, tab-items-list.
 // Ships: #/ships and #/ships/<ship id> are the database (ships.js), #/ships/loadout/… the Loadout Builder (loadout.js).
-const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', ships: 'tab-ships-' };
+const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', tools: 'tab-tools-' };
+const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', tools: 'split' };
 
 function route() {
   if (location.hash.length > 1 && !location.hash.startsWith('#/')) return; // in-page anchors, not pages
-  const [, page = '', hashTab = 'sell'] = location.hash.split('/');
+  const [, page = '', hashTab = ''] = location.hash.split('/');
   const current = SECTIONS[page] ? page : 'home';
-  const tab = current === 'ships' ? (hashTab === 'loadout' ? 'loadout' : 'list') : hashTab;
+  const tab = current === 'ships' ? (hashTab === 'loadout' ? 'loadout' : 'list')
+    : current === 'items' ? 'list'
+    : hashTab || FIRST_TAB[current];
   const pageEl = $('page-' + current);
   document.querySelectorAll('.page').forEach((el) => el.classList.toggle('active', el === pageEl));
   document.querySelectorAll('.main-nav .tab').forEach((el) => el.classList.toggle('active', el.dataset.page === current));
@@ -1034,7 +1040,7 @@ function route() {
   pageEl.querySelectorAll('.panel').forEach((el) => el.classList.toggle('active', el.id === SECTIONS[current] + tab));
   if (current === 'home' && data) renderHome(); // reflect settings changed on the other pages
   // Opening a ship in the database scrolls to it instead (ships.js).
-  if (!(current === 'ships' && tab === 'list' && hashTab !== 'sell')) window.scrollTo(0, 0);
+  if (!(current === 'ships' && tab === 'list' && hashTab)) window.scrollTo(0, 0);
 }
 
 window.addEventListener('hashchange', route);
