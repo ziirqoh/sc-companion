@@ -504,4 +504,10 @@ details.duel .card { flex: 1 1 240px; }
 .fd-bar .bar { margin-bottom: 0; }
 .fd-seats { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .fd-price { border-top: 1px solid var(--line); padding-top: 8px; }
+.fd-shops { margin-top: 6px; font-size: 13px; }
+.fd-shops summary { cursor: pointer; color: var(--accent); min-height: 24px; }
+.fd-shops ul { list-style: none; margin: 4px 0 0; padding: 0; }
+.fd-shops li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.fd-shops li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fd-shops li.dim { color: var(--muted); }
 .badge.good-badge { border-color: var(--good); }

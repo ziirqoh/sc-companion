@@ -1450,6 +1450,13 @@ const STRINGS = [
     'Der Wert vergleicht jedes Schiff mit den anderen, die zu deiner Auswahl passen. Im Kampf: Bei PvE zählen Feuerkraft und Robustheit am meisten, bei PvP zählt Wendigkeit mehr. DPS gilt mit Standardwaffen und unter der Annahme, dass jeder Schuss trifft. Tausche Teile im Ausrüstungsplaner und prüfe ein Duell mit der Duell-Schätzung.',
     'La puntuación compara cada nave con las demás que encajan con tus opciones. En combate: en PvE cuentan más la potencia de fuego y la resistencia; en PvP cuenta más la agilidad. El DPS es con armas de serie y supone que todos los disparos aciertan. Cambia piezas en el Configurador y comprueba un enfrentamiento con su estimación de duelo.'],
 
+  ['Where in game', 'Où en jeu', 'Wo im Spiel', 'Dónde en el juego'],
+  ['Any shop', 'N’importe quelle boutique', 'Jeder Laden', 'Cualquier tienda'],
+  ['Anywhere in {0}', 'N’importe où dans {0}', 'Überall in {0}', 'En cualquier lugar de {0}'],
+  ['Where to buy in game ({n} shops)', 'Où l’acheter en jeu ({n} boutiques)', 'Wo im Spiel kaufen ({n} Läden)', 'Dónde comprarla en el juego ({n} tiendas)'],
+  ['Where to buy in game ({n} shop)', 'Où l’acheter en jeu ({n} boutique)', 'Wo im Spiel kaufen ({n} Laden)', 'Dónde comprarla en el juego ({n} tienda)'],
+  ['Rent from {n} aUEC at {0}', 'Location dès {n} aUEC chez {0}', 'Miete ab {n} aUEC bei {0}', 'Alquiler desde {n} aUEC en {0}'],
+
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],
   ['Against', 'Contre', 'Gegen', 'Contra'],
@@ -1541,7 +1548,7 @@ function translate(text, l = lang) {
 // English text of each translated node and attribute, so switching back (or to another language) works.
 const textOrig = new WeakMap();  // node -> { en, shown }
 const attrOrig = new WeakMap();  // element -> { attr: { en, shown } }
-const ATTRS = ['title', 'placeholder', 'aria-label'];
+const ATTRS = ['title', 'placeholder', 'aria-label', 'label'];
 const SKIP = 'script, style, textarea, #lang-select, [data-no-i18n]';
 
 function localiseText(node) {

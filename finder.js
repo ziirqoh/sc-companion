@@ -31,7 +31,7 @@ let fdShown = 12;
 
 function saveFinder() {
   const p = {};
-  for (const id of ['fd-players', 'fd-activity', 'fd-priority', 'fd-budget', 'fd-where', 'fd-how', 'fd-size']) p[id] = $(id).value;
+  for (const id of ['fd-players', 'fd-activity', 'fd-priority', 'fd-budget', 'fd-where', 'fd-shop', 'fd-how', 'fd-size']) p[id] = $(id).value;
   p['fd-ready'] = $('fd-ready').checked;
   try { localStorage.setItem(FINDER_KEY, JSON.stringify(p)); } catch {}
 }
@@ -79,8 +79,16 @@ function percentiles(list, value) {
   };
 }
 
-function finderPrice(s, where) {
-  const game = s.buy[0] || null;
+// In-game shops that sell the ship, cheapest first, limited to the chosen system or shop.
+// fd-shop is "" (any shop), "sys:<system>" or "shop:<shop name>".
+function shopsFor(s, shop) {
+  if (!shop) return s.buy;
+  const [kind, name] = [shop.slice(0, shop.indexOf(':')), shop.slice(shop.indexOf(':') + 1)];
+  return s.buy.filter((b) => (kind === 'sys' ? b.sys === name : b.t === name));
+}
+
+function finderPrice(s, where, shop) {
+  const game = shopsFor(s, shop)[0] || null;
   const pledge = s.pledge?.onSale ? s.pledge : null;
   if (where === 'game') return game ? { aUEC: game.p, shop: game.t } : null;
   if (where === 'pledge') return pledge ? { usd: pledge.price } : null;
@@ -91,6 +99,7 @@ function finderResults() {
   const n = Math.max(1, Number($('fd-players').value) || 1);
   const act = ACTIVITIES[$('fd-activity').value] || ACTIVITIES.combat;
   const where = $('fd-where').value;
+  const shop = where === 'pledge' ? '' : $('fd-shop').value;
   const how = $('fd-how').value; // together | own | both
   const budget = num($('fd-budget'));
   const size = $('fd-size').value;
@@ -101,8 +110,10 @@ function finderResults() {
     if (!act.match(s)) continue;
     if (ready && s.status && s.status !== 'flight-ready') continue;
     if (size && s.size !== size) continue;
-    const price = finderPrice(s, where);
+    const price = finderPrice(s, where, shop);
     if (where && !price) continue;
+    // A shop or system chosen: only ships sold there.
+    if (shop && !price?.aUEC) continue;
     const [min, max] = crewRange(s);
     // Everyone in one ship: it has to have a seat for each player.
     if (how !== 'own' && max >= n) {
@@ -143,7 +154,7 @@ function finderResults() {
     if (o.mode === 'together' && o.plan.spare > 0 && !act.key) o.score -= Math.min(10, o.plan.spare * 3);
   }
   options.sort((a, b) => b.score - a.score || (a.price?.aUEC ?? Infinity) - (b.price?.aUEC ?? Infinity));
-  return { options, n, act };
+  return { options, n, act, shop };
 }
 
 const bar = (label, v, detail) => `<div class="fd-bar"><div class="fd-bar-head"><span>${label}</span><span class="muted">${detail}</span></div><div class="bar"><span style="width:${Math.max(3, v)}%"></span></div></div>`;
@@ -160,7 +171,26 @@ function seatsText(o) {
   return lines.map((l) => `<li>${l}</li>`).join('') + (s.weap?.missiles?.c ? `<li>${s.weap.missiles.c} missiles (${fmt(s.weap.missiles.dmg)} damage)</li>` : '');
 }
 
-function finderCard(o, act, rank) {
+function shopLines(o, shop) {
+  const s = o.s;
+  if (!s.buy.length) return '';
+  const picked = new Set(shopsFor(s, shop).map((b) => b.t));
+  const cheapest = s.buy[0].p;
+  const differ = s.buy.some((b) => b.p !== cheapest); // only mark the cheapest when prices differ
+  const rows = s.buy.map((b) => {
+    const dim = shop && !picked.has(b.t);
+    return `<li class="${dim ? 'dim' : ''}"><span>${esc(b.t)} <span class="muted">· ${esc(b.sys || '')}</span>${differ && b.p === cheapest ? ' <span class="badge good-badge">Cheapest</span>' : ''}</span><span>${fmt(b.p)} aUEC</span></li>`;
+  }).join('');
+  return `<details class="fd-shops"${s.buy.length <= 3 ? ' open' : ''}><summary>Where to buy in game (${s.buy.length} shop${s.buy.length === 1 ? '' : 's'})</summary><ul>${rows}</ul></details>`;
+}
+
+function rentLine(s) {
+  if (!s.rent?.length) return '';
+  const r = s.rent.reduce((a, b) => (b.p < a.p ? b : a));
+  return `<div class="sub">Rent from ${fmt(r.p)} aUEC at ${esc(r.t)} <span class="muted">· ${esc(r.sys || '')}</span></div>`;
+}
+
+function finderCard(o, act, rank, shop) {
   const s = o.s;
   const crew = o.min === o.max ? playersText(o.max) : `${o.min}–${o.max} players`;
   const price = o.price;
@@ -179,7 +209,7 @@ function finderCard(o, act, rank) {
       <div><span class="badge">${crew}</span>${o.mode === 'own' ? `<span class="badge warn">${o.copies} ships: one each</span>` : `<span class="badge good-badge">Everyone aboard</span>`}${s.status && s.status !== 'flight-ready' ? '<span class="badge bad">Not flyable yet</span>' : ''}</div>
       ${stats.join('')}
       <div><div class="label sub">${o.mode === 'own' ? 'In each ship' : `With ${playersText(o.n)}`}</div><ul class="fd-seats">${seatsText(o)}</ul></div>
-      <div class="fd-price">${priceLine}</div>
+      <div class="fd-price">${priceLine}${shopLines(o, shop)}${rentLine(s)}</div>
       <div class="lo-actions"><a href="#/ships/${encodeURIComponent(s.id)}">Full specs →</a> <a href="#/ships/loadout/${encodeURIComponent(s.id)}">Loadout and duel →</a></div>
     </div>
   </div>`;
@@ -191,13 +221,13 @@ function renderFinder() {
     return;
   }
   if (!fdReady) initFinder();
-  const { options, n, act } = finderResults();
+  const { options, n, act, shop } = finderResults();
   const shown = options.slice(0, fdShown);
   $('fd-summary').innerHTML = options.length
-    ? `${options.length} option${options.length === 1 ? '' : 's'} for ${playersText(n)} · ${esc(act.label)} · best match first`
+    ? `${options.length} option${options.length === 1 ? '' : 's'} for ${playersText(n)} · ${esc(act.label)}${shop ? ` · ${esc(shop.slice(shop.indexOf(':') + 1))}` : ''} · best match first`
     : '';
   $('fd-results').innerHTML = options.length
-    ? `<div class="ship-grid">${shown.map((o, i) => finderCard(o, act, i + 1)).join('')}</div>
+    ? `<div class="ship-grid">${shown.map((o, i) => finderCard(o, act, i + 1, shop)).join('')}</div>
        ${options.length > fdShown ? `<div class="form" style="margin-top:12px"><button id="fd-more" type="button">Show more (${options.length - fdShown} left)</button></div>` : ''}`
     : '<p class="empty">No ship fits. Try a bigger budget, another size, or "One ship each".</p>';
 }
@@ -207,6 +237,15 @@ function initFinder() {
   const sel = $('fd-size');
   while (sel.options.length > 1) sel.remove(1);
   sel.insertAdjacentHTML('beforeend', sizes.map((s) => `<option>${esc(s)}</option>`).join(''));
+  const bySys = {};
+  for (const s of shipsData.ships) for (const b of s.buy) (bySys[b.sys || 'Other'] ||= new Set()).add(b.t);
+  const systems = Object.keys(bySys).sort();
+  const shopSel = $('fd-shop');
+  while (shopSel.options.length > 1) shopSel.remove(1);
+  shopSel.querySelectorAll('optgroup').forEach((g) => g.remove());
+  shopSel.insertAdjacentHTML('beforeend',
+    `<optgroup label="Star system">${systems.map((y) => `<option value="sys:${esc(y)}">Anywhere in ${esc(y)}</option>`).join('')}</optgroup>`
+    + systems.map((y) => `<optgroup label="${esc(y)}">${[...bySys[y]].sort().map((t) => `<option value="shop:${esc(t)}">${esc(t)}</option>`).join('')}</optgroup>`).join(''));
   for (const [id, v] of Object.entries(fdPrefs)) {
     const el = $(id);
     if (!el) continue;
@@ -219,7 +258,7 @@ function initFinder() {
 }
 
 const fdRedraw = () => { if (shipsData) { fdShown = 12; renderFinder(); saveFinder(); } };
-['fd-players', 'fd-activity', 'fd-priority', 'fd-where', 'fd-how', 'fd-size', 'fd-ready'].forEach((id) => $(id).addEventListener('change', fdRedraw));
+['fd-players', 'fd-activity', 'fd-priority', 'fd-where', 'fd-shop', 'fd-how', 'fd-size', 'fd-ready'].forEach((id) => $(id).addEventListener('change', fdRedraw));
 $('fd-budget').addEventListener('input', fdRedraw);
 $('fd-results').addEventListener('click', (e) => {
   if (e.target.closest('#fd-more')) { fdShown += 12; renderFinder(); }
@@ -228,8 +267,10 @@ $('fd-results').addEventListener('click', (e) => {
 function finderControls() {
   const combat = $('fd-activity').value === 'combat';
   $('fd-priority').closest('label').hidden = !combat;
+  $('fd-shop').closest('label').hidden = $('fd-where').value === 'pledge';
 }
 $('fd-activity').addEventListener('change', finderControls);
+$('fd-where').addEventListener('change', finderControls);
 finderControls();
 
 async function finderFromHash() {
