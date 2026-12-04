@@ -82,6 +82,9 @@ function filteredShips() {
   const q = $('sh-search').value.trim().toLowerCase();
   const kind = $('sh-kind').value, career = $('sh-career').value, size = $('sh-size').value, maker = $('sh-maker').value;
   const buy = $('sh-buy').value;
+  const players = Number($('sh-players').value) || 0;
+  // A crew of n fits when the ship has at least n seats (6+ means 6 or more).
+  const seats = (s) => Math.max(...s.crew.filter((x) => x != null), 1);
   const buyable = (s) => !buy
     || (buy === 'game' && s.buy.length)
     || (buy === 'pledge' && s.pledge?.onSale)
@@ -93,6 +96,7 @@ function filteredShips() {
     .filter((s) => !size || s.size === size)
     .filter((s) => !maker || s.mk === maker)
     .filter(buyable)
+    .filter((s) => !players || seats(s) >= players)
     .filter((s) => !q || `${s.n} ${s.full} ${s.mk} ${s.role} ${s.career}`.toLowerCase().includes(q))
     .sort((a, b) => {
       if (col) {
@@ -268,7 +272,7 @@ function showShipFromHash() {
   const [, page, id] = location.hash.split('/');
   if (page !== 'ships') return;
   loadShips();
-  if (id && id !== 'loadout' && shipsData) {
+  if (id && id !== 'loadout' && id !== 'finder' && shipsData) {
     const ship = shipsData.ships.find((s) => s.id === decodeURIComponent(id));
     if (ship && openShip !== ship.id) {
       openShip = ship.id;
@@ -289,6 +293,6 @@ $('sh-table').addEventListener('click', (e) => {
   renderShips();
 });
 ['sh-search'].forEach((id) => $(id).addEventListener('input', () => shipsData && renderShips()));
-['sh-kind', 'sh-career', 'sh-size', 'sh-maker', 'sh-buy'].forEach((id) => $(id).addEventListener('change', () => shipsData && renderShips()));
+['sh-kind', 'sh-career', 'sh-size', 'sh-maker', 'sh-buy', 'sh-players'].forEach((id) => $(id).addEventListener('change', () => shipsData && renderShips()));
 window.addEventListener('hashchange', showShipFromHash);
 showShipFromHash();

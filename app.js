@@ -1022,7 +1022,8 @@ function renderHome() {
 
 // Panel ids per section: Trade uses tab-<name>, Salvage tab-sv-<name>, Mining tab-mn-<name>, Ships tab-ships-<name>,
 // Tools tab-tools-<name>. The Item Finder (#/items) has a single panel, tab-items-list.
-// Ships: #/ships and #/ships/<ship id> are the database (ships.js), #/ships/loadout/… the Loadout Builder (loadout.js).
+// Ships: #/ships and #/ships/<ship id> are the database (ships.js), #/ships/finder the Ship Finder (finder.js),
+// #/ships/loadout/… the Loadout Builder (loadout.js).
 const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', tools: 'tab-tools-' };
 const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', tools: 'split' };
 
@@ -1030,7 +1031,7 @@ function route() {
   if (location.hash.length > 1 && !location.hash.startsWith('#/')) return; // in-page anchors, not pages
   const [, page = '', hashTab = ''] = location.hash.split('/');
   const current = SECTIONS[page] ? page : 'home';
-  const tab = current === 'ships' ? (hashTab === 'loadout' ? 'loadout' : 'list')
+  const tab = current === 'ships' ? (['loadout', 'finder'].includes(hashTab) ? hashTab : 'list')
     : current === 'items' ? 'list'
     : hashTab || FIRST_TAB[current];
   const pageEl = $('page-' + current);

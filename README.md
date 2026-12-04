@@ -1,6 +1,6 @@
 # SC Companion
 
-A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
+A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
 
 Live site: https://ziirqoh.github.io/sc-companion/
 
@@ -63,6 +63,12 @@ Crew Split, Timers, the Session Log and the Hauling Contracts you enter are save
 The **Ship Database** tab (`#/ships`, or `#/ships/<ship id>` to open one) lists every ship and ground vehicle: role, size, crew, cargo grids and largest box, speeds, agility, quantum drive and fuel, hull, armor and shields, signatures, every weapon, turret, missile rack and countermeasure, all components (size, grade, class), insurance, where to buy it (in-game shops with aUEC prices, and the RSI pledge store with its current price, warbond offers and packs), and where to rent it. Click a column title to sort.
 
 Stats come from the [Star Citizen Wiki API](https://api.star-citizen.wiki) (read from the game files), plus UEX for landing pads and box sizes. `scripts/ships.mjs` builds `data/ships.json` about once a day; the other runs republish the previous file. The page only downloads it when the tab is opened.
+
+You can also filter the list by **Players**: only ships with a seat for that many people.
+
+### Ship Finder
+
+The **Ship Finder** tab (`#/ships/finder`) picks a ship for your group. Choose how many players, what you want to do (combat PvE/PvP, cargo, mining, salvage, exploration, medical, passengers, racing, ground vehicles), your budget in aUEC, where you buy it (in game or pledge store), the size, and whether you all fly in one ship or one ship each. It lists the ships that fit, best first, each with its crew range, who sits where (the pilot's guns, then one manned or remote turret per extra player, and how many turrets stay empty), the firepower your group can actually use, toughness (shield + hull + armor), agility, missiles, the price and where to buy it, with links to the full specs and to the Loadout Builder's duel estimate. For combat, "Kind of fight" changes the weights: PvE favours firepower and toughness, PvP favours agility. Scores are percentiles among the ships that fit, so they compare options rather than rate a ship in absolute terms.
 
 ### Loadout Builder
 

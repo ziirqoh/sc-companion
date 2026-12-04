@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=32">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -697,8 +697,72 @@
     <div id="page-ships" class="page">
     <nav class="sub-nav">
       <a class="tab" data-tab="list" href="#/ships">Ship Database</a>
+      <a class="tab" data-tab="finder" href="#/ships/finder">Ship Finder</a>
       <a class="tab" data-tab="loadout" href="#/ships/loadout">Loadout Builder</a>
     </nav>
+
+    <!-- Ship Finder: players, activity and budget in, the best ships out -->
+    <section id="tab-ships-finder" class="panel">
+      <p class="hint">Say how many of you are playing, what you want to do and how much you can spend. You'll get the ships that fit, best first: who sits where, the firepower your group can really use (the pilot's guns plus one turret per extra player), how tough and agile the ship is, and where to buy it.</p>
+      <div class="form">
+        <label>Players
+          <select id="fd-players">
+            <option value="1">1 (solo)</option>
+            <option value="2" selected>2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="8">8</option>
+            <option value="10">10+</option>
+          </select>
+        </label>
+        <label class="wide">To do
+          <select id="fd-activity">
+            <option value="combat">Combat (PvE / PvP)</option>
+            <option value="cargo">Cargo and trading</option>
+            <option value="mining">Mining</option>
+            <option value="salvage">Salvage</option>
+            <option value="exploration">Exploration and travel</option>
+            <option value="medical">Medical and rescue</option>
+            <option value="passengers">Passengers and touring</option>
+            <option value="racing">Racing</option>
+            <option value="ground">Ground vehicles</option>
+          </select>
+        </label>
+        <label>Kind of fight
+          <select id="fd-priority">
+            <option value="balanced">Both PvE and PvP</option>
+            <option value="pve">PvE: bounties, missions</option>
+            <option value="pvp">PvP: against players</option>
+          </select>
+        </label>
+        <label>How you play
+          <select id="fd-how">
+            <option value="together">Everyone in one ship</option>
+            <option value="both">Together, or one ship each</option>
+            <option value="own">One ship each</option>
+          </select>
+        </label>
+        <label>Budget (aUEC, total)
+          <input id="fd-budget" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="no limit">
+        </label>
+        <label>Buy it
+          <select id="fd-where">
+            <option value="game">In game (aUEC)</option>
+            <option value="pledge">Pledge store (on sale now)</option>
+            <option value="">Anywhere, or not for sale</option>
+          </select>
+        </label>
+        <label>Size
+          <select id="fd-size"><option value="">All sizes</option></select>
+        </label>
+        <label class="check"><input id="fd-ready" type="checkbox" checked> Flyable now only</label>
+      </div>
+      <p id="fd-summary" class="sub"></p>
+      <div id="fd-results"></div>
+      <p class="sub">The match score compares each ship with the others that fit your choices. For combat: in PvE, firepower and toughness count most; in PvP, agility counts more. DPS is with stock weapons and assumes every shot hits. Change the parts in the Loadout Builder, and check a matchup with its duel estimate.</p>
+    </section>
 
     <section id="tab-ships-list" class="panel">
       <p class="hint">Every ship and ground vehicle with its full specs, from the game files. Click a column title to sort, and a ship to see everything about it: cargo grids and box sizes, flight and quantum performance, weapons, components, and where to buy it in game. To change its parts, open the <a href="#/ships/loadout">Loadout Builder</a>.</p>
@@ -711,6 +775,17 @@
         </label>
         <label>Role
           <select id="sh-career"><option value="">All roles</option></select>
+        </label>
+        <label>Players
+          <select id="sh-players">
+            <option value="">Any crew</option>
+            <option value="1">1 (solo)</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6+</option>
+          </select>
         </label>
         <label>Size
           <select id="sh-size"><option value="">All sizes</option></select>
@@ -921,12 +996,13 @@
     <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
   </footer>
 
-  <script src="i18n.js?v=7"></script>
+  <script src="i18n.js?v=8"></script>
   <script src="shape.js?v=19"></script>
-  <script src="app.js?v=27"></script>
+  <script src="app.js?v=28"></script>
   <script src="salvage.js?v=22"></script>
-  <script src="ships.js?v=4"></script>
+  <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
+  <script src="finder.js?v=1"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=1"></script>
   <script src="mining.js?v=1"></script>

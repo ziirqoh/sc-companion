@@ -495,3 +495,13 @@ details.duel .card { flex: 1 1 240px; }
   .timer-grid { grid-template-columns: 1fr; }
 }
 .card.warn-card { border-color: var(--warn); }
+
+/* Ship Finder */
+.fd-card .ship-photo { height: 150px; }
+.fd-score { font-family: var(--display); font-size: 20px; font-weight: 700; color: var(--accent); min-width: 44px; text-align: right; }
+.fd-bar { font-size: 13px; }
+.fd-bar-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.fd-bar .bar { margin-bottom: 0; }
+.fd-seats { margin: 4px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.fd-price { border-top: 1px solid var(--line); padding-top: 8px; }
+.badge.good-badge { border-color: var(--good); }
