@@ -1731,6 +1731,28 @@ const STRINGS = [
   ['{n} colour versions', '{n} versions de couleur', '{n} Farbvarianten', '{n} versiones de color'],
   ['No set in this colour fits these choices. Try another colour, or "Any".', 'Aucun ensemble de cette couleur ne correspond. Essayez une autre couleur, ou « Toutes ».', 'Kein Set in dieser Farbe passt. Versuche eine andere Farbe oder „Alle“.', 'Ningún conjunto de este color encaja. Prueba otro color o «Cualquiera».'],
 
+  // Armor: full sets view
+  ['Set', 'Ensemble', 'Set', 'Conjunto'],
+  ['Pieces', 'Pièces', 'Teile', 'Piezas'],
+  ['Whole set', 'Ensemble complet', 'Ganzes Set', 'Conjunto completo'],
+  ['Coldest and hottest the whole set handles', 'Le plus froid et le plus chaud que supporte tout l’ensemble', 'Kälteste und heißeste Temperatur, die das ganze Set aushält', 'Lo más frío y lo más caliente que aguanta todo el conjunto'],
+  ['Every piece', 'Chaque pièce', 'Alle Teile', 'Todas las piezas'],
+  ['Full sets only', 'Ensembles complets seulement', 'Nur komplette Sets', 'Solo conjuntos completos'],
+  ['Every piece of this set:', 'Toutes les pièces de cet ensemble :', 'Alle Teile dieses Sets:', 'Todas las piezas de este conjunto:'],
+  ['← Back to the list', '← Retour à la liste', '← Zurück zur Liste', '← Volver a la lista'],
+  ['{n} full sets', '{n} ensembles complets', '{n} komplette Sets', '{n} conjuntos completos'],
+  ['{n} full set', '{n} ensemble complet', '{n} komplettes Set', '{n} conjunto completo'],
+  ['No full set matches. Try fewer words, another filter, or untick "Sold in shops only".', 'Aucun ensemble complet ne correspond. Essayez moins de mots, un autre filtre, ou décochez « Vendues en boutique uniquement ».', 'Kein komplettes Set passt. Versuche weniger Wörter, einen anderen Filter oder entferne das Häkchen bei „Nur in Shops verkauft“.', 'Ningún conjunto completo coincide. Prueba menos palabras, otro filtro o desmarca «Solo las que se venden en tiendas».'],
+  ['loot or reward', 'butin ou récompense', 'Beute oder Belohnung', 'botín o recompensa'],
+  ['several shops', 'plusieurs boutiques', 'mehrere Läden', 'varias tiendas'],
+  ['sells every piece', 'vend toutes les pièces', 'verkauft alle Teile', 'vende todas las piezas'],
+  ['Details', 'Détails', 'Details', 'Detalles'],
+  ['Build my armour with this set', 'Créer mon armure avec cet ensemble', 'Meine Rüstung mit diesem Set bauen', 'Crear mi armadura con este conjunto'],
+  ['Show these pieces in the list', 'Voir ces pièces dans la liste', 'Diese Teile in der Liste zeigen', 'Ver estas piezas en la lista'],
+  ['Show the whole set', 'Voir tout l’ensemble', 'Ganzes Set zeigen', 'Ver todo el conjunto'],
+  ['Same name: {0}', 'Même nom : {0}', 'Gleicher Name: {0}', 'Mismo nombre: {0}'],
+  ['Part of the {0} set', 'Fait partie de l’ensemble {0}', 'Teil des Sets {0}', 'Parte del conjunto {0}'],
+
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],
   ['Against', 'Contre', 'Gegen', 'Contra'],

@@ -19,7 +19,7 @@ let arStats = null;  // per slot: sorted values, to say how a piece compares
 
 const arPrefs = (() => { try { return JSON.parse(localStorage.getItem(ARMOR_PREFS_KEY)) || {}; } catch { return {}; } })();
 let kit = (() => { try { return JSON.parse(localStorage.getItem(KIT_KEY)) || {}; } catch { return {}; } })();
-const AR_FILTERS = ['ar-colour', 'ab-colour', 'ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
+const AR_FILTERS = ['ar-view', 'ar-colour', 'ab-colour', 'ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
 
 function saveArmorPrefs() {
   const p = {};
@@ -205,7 +205,68 @@ const AR_COLUMNS = [
   { key: 'price', label: 'Cheapest', num: true, value: (x) => x.buy[0]?.[1] ?? null },
 ];
 
+// The Armor List in "full sets only" view: one row per set.
+const AR_SET_COLUMNS = [
+  { key: 'name', label: 'Set', value: (x) => x.set.name },
+  { key: 'slot', label: 'Pieces', num: true, value: (x) => x.pieces.length },
+  { key: 'ph', label: 'Protection', num: true, title: 'Less damage from bullets (physical), in %', value: (x) => x.set.pieces.core.r?.ph ?? null },
+  { key: 'temp', label: 'Temperature', num: true, title: 'Coldest and hottest the whole set handles', value: (x) => (x.t ? x.t[1] - x.t[0] : null) },
+  { key: 'cap', label: 'Storage', num: true, value: (x) => x.cap || null },
+  { key: 'carry', label: 'Carries', num: true, title: 'Spare magazines and grenades', value: (x) => x.carry || null },
+  { key: 'price', label: 'Whole set', num: true, value: (x) => (x.unsold === x.pieces.length ? null : x.cost) },
+];
+let arSetOnly = null; // a set's key: the list shows only that set's pieces
+const arSetView = () => $('ar-view').value === 'sets' && !arSetOnly;
+const setPieces = (set) => Object.keys(AR_SLOTS).map((slot) => set.pieces[slot]).filter(Boolean);
+// A full set by its key, or else pieces that share a name without making a full set ("partial": no kit built from it).
+function arSetByKey(key) {
+  if (!arSets) buildSets();
+  if (arSetMap.has(key)) return arSetMap.get(key);
+  const g = arGroups.get(key);
+  if (!g || Object.keys(g).length < 2) return null;
+  const name = setPieces({ pieces: g })[0].n.replace(/\s*\b(Core|Arms|Legs|Helmet|Backpack|Torso)\b\s*/i, ' ').replace(/\s+/g, ' ').trim();
+  return { key, name, pieces: g, partial: true };
+}
+const arSetOf = (a) => arSetByKey(abSetKey(a));
+
+function armorSetList() {
+  if (!arSets) buildSets();
+  const words = $('ar-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const cls = $('ar-class').value;
+  const colour = $('ar-colour').value;
+  const sys = $('ar-system').value;
+  const sold = $('ar-sold').checked;
+  return arSets.filter((set) => {
+    if (cls && set.w !== cls) return false;
+    if (colour && set.colour !== colour) return false;
+    const hay = `${set.name} ${set.mk || ''} ${set.w || ''}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  }).map((set) => {
+    const pieces = setPieces(set);
+    const buys = pieces.map((p) => arBuy(p, sys));
+    const temps = pieces.map((p) => p.t).filter(Boolean);
+    // A shop that sells every piece, the cheapest one.
+    const totals = new Map();
+    buys.forEach((b) => b.forEach(([tid, price]) => { const t = totals.get(tid) || { n: 0, sum: 0 }; t.n++; t.sum += price; totals.set(tid, t); }));
+    let one = null;
+    for (const [tid, t] of totals) if (t.n === pieces.length && (!one || t.sum < one.sum)) one = { tid, sum: t.sum };
+    return {
+      set, pieces, buys, one,
+      unsold: buys.filter((b) => !b.length).length,
+      cost: buys.reduce((s, b) => s + (b[0]?.[1] || 0), 0),
+      t: temps.length ? [Math.max(...temps.map((t) => t[0])), Math.min(...temps.map((t) => t[1]))] : null,
+      cap: pieces.reduce((s, p) => s + (p.cap || 0), 0),
+      carry: pieces.reduce((s, p) => s + arMags(p) + (p.c?.thr || 0), 0),
+    };
+  }).filter((x) => !sold || !x.unsold);
+}
+
 function armorList() {
+  if (arSetOnly) {
+    const set = arSetByKey(arSetOnly);
+    const sys = $('ar-system').value;
+    if (set) return setPieces(set).map((a) => ({ a, buy: arBuy(a, sys), sell: arSell(a, sys) }));
+  }
   const words = $('ar-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const slot = $('ar-slot').value;
   const cls = $('ar-class').value;
@@ -245,23 +306,36 @@ function renderArmor() {
     $('ar-summary').textContent = '';
     return;
   }
-  const list = armorList();
+  const sets = arSetView();
+  [...$('ar-views').querySelectorAll('button')].forEach((b) => {
+    const on = b.dataset.view === (sets ? 'sets' : '');
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  $('ar-slot').disabled = sets;
+  const only = arSetOnly && arSetByKey(arSetOnly);
+  $('ar-setbar').innerHTML = only ? `<div class="ab-banner ar-setbar"><span>Every piece of this set: <b>${esc(only.name)}</b></span><button type="button" class="ar-back">← Back to the list</button></div>` : '';
+  const list = sets ? armorSetList() : armorList();
+  const cols = sets ? AR_SET_COLUMNS : AR_COLUMNS;
   const sortBy = arSort || ($('ar-sort-by').value ? { key: $('ar-sort-by').value, dir: $('ar-sort-by').value === 'price' ? 'asc' : 'desc' } : null);
-  if (sortBy) {
-    const col = AR_COLUMNS.find((c) => c.key === sortBy.key);
+  const nameOf = (x) => (sets ? x.set.name : x.a.n);
+  if (sortBy && !only) {
+    const col = cols.find((c) => c.key === sortBy.key);
     const dir = sortBy.dir === 'asc' ? 1 : -1;
     list.sort((a, b) => {
       const va = col.value(a), vb = col.value(b);
       if (va == null) return 1;
       if (vb == null) return -1;
-      return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir || a.a.n.localeCompare(b.a.n);
+      return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir || nameOf(a).localeCompare(nameOf(b));
     });
   }
   const pages = Math.max(1, Math.ceil(list.length / AR_SHOWN));
   arPage = Math.min(arPage, pages - 1);
   const from = arPage * AR_SHOWN;
   $('ar-pager-top').innerHTML = $('ar-pager').innerHTML = arPager(pages);
-  $('ar-summary').innerHTML = `${fmt(list.length)} piece${list.length === 1 ? '' : 's'}${pages > 1 ? ` · showing ${fmt(from + 1)}–${fmt(Math.min(list.length, from + AR_SHOWN))}` : ''} · stats from the game files, shop prices from UEX · updated ${ago((arData.pricesAt || arData.fetchedAt) / 1000)}`;
+  const what = sets ? `${fmt(list.length)} full set${list.length === 1 ? '' : 's'}` : `${fmt(list.length)} piece${list.length === 1 ? '' : 's'}`;
+  $('ar-summary').innerHTML = `${what}${pages > 1 ? ` · showing ${fmt(from + 1)}–${fmt(Math.min(list.length, from + AR_SHOWN))}` : ''} · stats from the game files, shop prices from UEX · updated ${ago((arData.pricesAt || arData.fetchedAt) / 1000)}`;
+  if (sets) return renderArmorSets(list.slice(from, from + AR_SHOWN));
   if (!list.length) {
     $('ar-pager-top').innerHTML = $('ar-pager').innerHTML = '';
     body.innerHTML = '<tr><td class="empty">No armor matches. Try fewer words, another filter, or untick "Sold in shops only".</td></tr>';
@@ -288,6 +362,81 @@ function renderArmor() {
       </tr>
       ${open ? `<tr class="detail"><td colspan="${COLS}">${armorDetail(a, buy, sell)}</td></tr>` : ''}`;
     }).join('')}</tbody>`;
+}
+
+function renderArmorSets(rows) {
+  const body = $('ar-table');
+  if (!rows.length) {
+    $('ar-pager-top').innerHTML = $('ar-pager').innerHTML = '';
+    body.innerHTML = '<tr><td class="empty">No full set matches. Try fewer words, another filter, or untick "Sold in shops only".</td></tr>';
+    return;
+  }
+  const arrow = (key) => (arSort?.key === key ? (arSort.dir === 'desc' ? ' ▼' : ' ▲') : '');
+  body.innerHTML = `
+    <thead><tr>${AR_SET_COLUMNS.map((c) => `<th class="sortable${c.num ? ' num' : ''}${arSort?.key === c.key ? ' sorted' : ''}" data-sort="${c.key}"${c.title ? ` title="${c.title}"` : ''}>${c.label}${arrow(c.key)}</th>`).join('')}<th>Where</th></tr></thead>
+    <tbody>${rows.map((x) => {
+      const s = x.set;
+      const open = arOpen === `set:${s.key}`;
+      const shop = x.one && arShop(x.one.tid);
+      return `
+      <tr class="clickable${open ? ' selected' : ''}" data-armorset="${esc(s.key)}">
+        <td><div class="ar-name">${arPic(s.pieces.core, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(s.name)}</div><div class="sub">${esc([s.w, s.mk].filter(Boolean).join(' · '))}</div></div></div></td>
+        <td><div class="ab-set-pieces">${x.pieces.map((a) => arPic(a, 120, 'ar-thumb')).join('')}</div></td>
+        <td class="num">${s.pieces.core.r?.ph != null ? `${s.pieces.core.r.ph}%` : '—'}</td>
+        <td class="num">${tempText(x.t)}</td>
+        <td class="num">${x.cap ? arStorage(x.cap) : '—'}</td>
+        <td class="num">${x.carry || '—'}</td>
+        <td class="num">${x.unsold === x.pieces.length ? '<span class="muted">not sold</span>' : `${fmt(x.cost)}${x.unsold ? `<div class="sub">${x.unsold} not sold</div>` : ''}`}</td>
+        <td>${shop ? `<div>${esc(shop.n)}</div><div class="sub">sells every piece · ${fmt(x.one.sum)}</div>` : x.unsold ? '<span class="sub">loot or reward</span>' : '<span class="sub">several shops</span>'}</td>
+      </tr>
+      ${open ? `<tr class="detail"><td colspan="${AR_SET_COLUMNS.length + 1}">${armorSetDetail(x)}</td></tr>` : ''}`;
+    }).join('')}</tbody>`;
+}
+
+// An open set: each piece with its price, and buttons to see the pieces or build a kit from the set.
+function armorSetDetail(x) {
+  const key = esc(x.set.key);
+  return `<div class="ar-wrap"><table class="inner"><thead><tr><th>Piece</th><th class="num">Protection</th><th class="num">Temperature</th><th class="num">Cheapest</th><th>Where</th><th></th></tr></thead>
+    <tbody>${x.pieces.map((a, i) => {
+      const best = x.buys[i][0];
+      const shop = best && arShop(best[0]);
+      return `<tr><td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${esc(a.n)}</div><div class="sub">${AR_SLOTS[a.p]}</div></div></div></td>
+        <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td><td class="num">${tempText(a.t)}</td>
+        <td class="num">${best ? fmt(best[1]) : '<span class="muted">not sold</span>'}</td>
+        <td>${shop ? `<div>${esc(shop.n)}</div><div class="sub">${esc(shop.at)}</div>` : ''}</td>
+        <td><button type="button" class="ar-goto" data-set="${key}" data-piece="${esc(a.key)}">Details</button></td></tr>`;
+    }).join('')}</tbody></table>
+    <div class="lo-actions">
+      <button type="button" class="primary ar-build-set" data-set="${key}">Build my armour with this set</button>
+      <button type="button" class="ar-show-set" data-set="${key}">Show these pieces in the list</button>
+    </div></div>`;
+}
+
+// In a piece's details: the other pieces of its set.
+function arSetBlock(a) {
+  const set = arSetOf(a);
+  if (!set) return '';
+  const key = esc(set.key);
+  return `<div class="ar-setline">
+    <h3>${set.partial ? `Same name: ${esc(set.name)}` : `Part of the ${esc(set.name)} set`}</h3>
+    <div class="ar-set-pieces">${setPieces(set).map((p) => `<button type="button" class="ar-goto${p === a ? ' on' : ''}" data-set="${key}" data-piece="${esc(p.key)}" title="${esc(p.n)}"${p === a ? ' aria-current="true"' : ''}>${arPic(p, 120, 'ar-thumb')}<span>${AR_SLOTS[p.p]}</span></button>`).join('')}</div>
+    <div class="lo-actions">
+      ${arSetOnly === set.key ? '' : `<button type="button" class="ar-show-set" data-set="${key}">Show the whole set</button>`}
+      ${set.partial ? '' : `<button type="button" class="primary ar-build-set" data-set="${key}">Build my armour with this set</button>`}
+    </div>
+  </div>`;
+}
+
+// Opens "Build my armour" with this set (including armour you can't buy, or other systems, if the set needs it).
+function arBuildWithSet(key) {
+  if (!arSets) buildSets();
+  const set = arSetMap.get(key);
+  if (!set) return;
+  if (!setOption(set, setChoices())) { $('ab-loot').checked = true; fillKitLists(); }
+  if (!setOption(set, setChoices())) $('kit-system').value = '';
+  saveArmorPrefs();
+  location.hash = '#/armor/kit';
+  setTimeout(() => useSet(key), 50);
 }
 
 function arShopTable(list, label) {
@@ -340,6 +489,7 @@ function armorDetail(a, buy, sell) {
     <div><h3>Damage taken</h3>${res}</div>
     <div><h3>Stats</h3><dl class="ar-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
   </div>
+  ${arSetBlock(a)}
   <div class="explorer">
     <div><h3>Where to buy (${buy.length}) <span class="sub">· aUEC</span></h3>${arShopTable(buy, 'Price')}</div>
     <div><h3>Shops that buy it from you (${sell.length})</h3>${arShopTable(sell, 'Pays')}</div>
@@ -598,6 +748,8 @@ function abWhy(a) {
 // ---------- Armour sets: pick a whole set by its picture ----------
 
 let arSets = null;      // [{ key, name, pieces: { core, arms, legs, helmet?, backpack? }, w, mk }]
+let arSetMap = new Map(); // set key -> set
+let arGroups = new Map(); // name without the slot -> { slot: piece }, a full set or not
 let abSetsShown = 24;
 const abVariant = {}; // model -> the colour version picked on its card
 const abScoreCache = new Map();
@@ -647,6 +799,8 @@ function buildSets() {
     x.variant = x.name.slice(x.model.length).trim() || 'Standard';
     x.colour = colourOf(x.name);
   }
+  arSetMap = new Map(arSets.map((x) => [x.key, x]));
+  arGroups = groups;
 }
 
 // The set's own helmet, or the helmet that goes best with it: same maker, weight, name and colour.
@@ -810,11 +964,24 @@ $('ar-table').addEventListener('click', (e) => {
     add.insertAdjacentHTML('afterend', ' <a href="#/armor/kit">Open my kit →</a>');
     return;
   }
+  const go = e.target.closest('.ar-goto');
+  if (go) {
+    arSetOnly = go.dataset.set;
+    arOpen = go.dataset.piece;
+    arPage = 0;
+    renderArmor();
+    document.querySelector('#ar-table tr.selected')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    return;
+  }
+  const show = e.target.closest('.ar-show-set');
+  if (show) { arSetOnly = show.dataset.set; arPage = 0; renderArmor(); $('ar-setbar').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  const build = e.target.closest('.ar-build-set');
+  if (build) { arBuildWithSet(build.dataset.set); return; }
   if (e.target.closest('a, button')) return;
   const th = e.target.closest('th[data-sort]');
   if (th) {
     const key = th.dataset.sort;
-    const col = AR_COLUMNS.find((c) => c.key === key);
+    const col = (arSetView() ? AR_SET_COLUMNS : AR_COLUMNS).find((c) => c.key === key);
     const first = col.num && key !== 'price' ? 'desc' : 'asc';
     if (arSort?.key !== key) arSort = { key, dir: first };
     else if (arSort.dir === first) arSort = { key, dir: first === 'desc' ? 'asc' : 'desc' };
@@ -827,6 +994,30 @@ $('ar-table').addEventListener('click', (e) => {
     arOpen = arOpen === tr.dataset.armor ? null : tr.dataset.armor;
     renderArmor();
   }
+  const sr = e.target.closest('tr[data-armorset]');
+  if (sr) {
+    const k = `set:${sr.dataset.armorset}`;
+    arOpen = arOpen === k ? null : k;
+    renderArmor();
+  }
+});
+
+$('ar-setbar').addEventListener('click', (e) => {
+  if (!e.target.closest('.ar-back')) return;
+  arSetOnly = null;
+  arOpen = null;
+  renderArmor();
+});
+$('ar-views').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-view]');
+  if (!b) return;
+  $('ar-view').value = b.dataset.view;
+  arSetOnly = null;
+  arOpen = null;
+  arSort = null;
+  arPage = 0;
+  saveArmorPrefs();
+  if (arData) renderArmor();
 });
 
 ['ar-pager-top', 'ar-pager'].forEach((id) => $(id).addEventListener('click', (e) => {
@@ -840,12 +1031,12 @@ $('ar-table').addEventListener('click', (e) => {
 
 wireSwatches('ar-colour', 'ar-colours');
 wireSwatches('ab-colour', 'ab-colours');
-$('ar-colour').addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } });
+$('ar-colour').addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } });
 $('ab-colour').addEventListener('change', () => { saveArmorPrefs(); if (arData) { abSetsShown = 24; renderSets(); if (kit._auto && !kit._auto.set) autoBuild(); } });
 
 let arTyping = null;
-$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }, 150); });
-['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }));
+$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } }, 150); });
+['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } }));
 $('ar-sort-by').addEventListener('change', () => { if (arData) { arSort = null; arPage = 0; renderArmor(); saveArmorPrefs(); } });
 
 for (const slot of Object.keys(AR_SLOTS)) {
