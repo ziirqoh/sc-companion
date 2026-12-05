@@ -1149,5 +1149,7 @@ $('theme-btn').addEventListener('click', () => {
 });
 showTheme();
 
-refresh();
+// The first load waits for every script (salvage.js … contracts.js): renderAll() calls their functions.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
+else refresh();
 setInterval(tick, 1000);

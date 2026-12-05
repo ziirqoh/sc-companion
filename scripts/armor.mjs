@@ -4,7 +4,7 @@
 
 const WIKI_API = 'https://api.star-citizen.wiki/api/v2';
 const MAX_AGE_MS = 23 * 60 * 60 * 1000;
-export const ARMOR_FORMAT = 2;
+export const ARMOR_FORMAT = 3;
 
 // Wiki item type -> our slot, and the UEX item categories for that slot (see items.json "categories").
 const SLOTS = {
@@ -20,7 +20,7 @@ const UEX_CATS = { 1: 'arms', 2: 'backpack', 3: 'helmet', 4: 'legs', 5: 'core', 
 async function getAllPages(getJson, endpoint) {
   const out = [];
   for (let page = 1; ; page++) {
-    const body = await getJson(`${WIKI_API}/${endpoint}&page%5Bsize%5D=200&page%5Bnumber%5D=${page}`);
+    const body = await getJson(`${WIKI_API}/${endpoint}${endpoint.includes('?') ? '&' : '?'}page%5Bsize%5D=200&page%5Bnumber%5D=${page}`);
     out.push(...body.data);
     if (page >= (body.meta?.last_page || 1)) return out;
   }
@@ -103,6 +103,79 @@ function shapeArmor(it) {
   return out;
 }
 
+// ---------- How to get a piece you can't buy: its crafting recipe, and the missions that unlock or give it ----------
+
+const SYSTEMS = ['Stanton', 'Pyro', 'Nyx', 'Castra', 'Terra'];
+const missionKey = (m) => `${m.t}|${m.g || ''}`;
+function missionInfo(m) {
+  const sys = new Set((m.star_systems || []).map((s) => (typeof s === 'string' ? s : s?.name)).filter(Boolean));
+  for (const s of SYSTEMS) if (new RegExp(s, 'i').test(m.debug_name || '')) sys.add(s);
+  return {
+    t: (m.title || '').trim(), g: m.mission_giver || m.faction?.name || null,
+    sys: [...sys].sort(), il: !!m.illegal, r: m.reward_max || m.reward_min || null,
+  };
+}
+// The same mission is listed once per system or difficulty: one entry, with every system.
+function addMission(map, nk, m) {
+  const info = missionInfo(m);
+  if (!info.t) return;
+  if (!map.has(nk)) map.set(nk, new Map());
+  const byKey = map.get(nk);
+  const k = missionKey(info);
+  const had = byKey.get(k);
+  if (!had) byKey.set(k, info);
+  else {
+    had.sys = [...new Set([...had.sys, ...info.sys])].sort();
+    had.r = Math.max(had.r || 0, info.r || 0) || null;
+  }
+}
+async function pool(list, n, fn) {
+  let i = 0;
+  await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) await fn(list[i++]); }));
+}
+
+// Recipes (from the blueprints) and missions for the armour names in `names`.
+// Mission item rewards need one request per mission, so they are only read again after a game patch.
+async function updateSources({ names, previous, getJson }) {
+  const recipes = new Map();
+  for (const bp of await getAllPages(getJson, 'blueprints')) {
+    if (!SLOTS[bp.output?.type]) continue;
+    const nk = nameKey(bp.output_name || '');
+    if (!names.has(nk) || recipes.has(nk)) continue;
+    recipes.set(nk, {
+      t: bp.craft_time_label || null,
+      d: bp.is_available_by_default ? 1 : 0,
+      i: (bp.ingredients || []).map((x) => (x.quantity_scu != null ? [x.name, round(x.quantity_scu, 3), 'SCU'] : [x.name, x.quantity ?? null])),
+    });
+  }
+  const unlocks = new Map();
+  for (const m of await getAllPages(getJson, 'missions?filter%5Bhas_blueprints%5D=true')) {
+    for (const b of m.blueprints || []) {
+      const nk = nameKey(b.name || '');
+      if (recipes.has(nk)) addMission(unlocks, nk, m);
+    }
+  }
+  const all = await getAllPages(getJson, 'missions');
+  const version = all.find((m) => m.game_version)?.game_version || null;
+  let rewards;
+  if (version && previous?.rewardsVersion === version && previous.rewards) {
+    rewards = new Map(Object.entries(previous.rewards).map(([nk, list]) => [nk, new Map(list.map((x) => [missionKey(x), x]))]));
+  } else {
+    rewards = new Map();
+    let failed = 0;
+    await pool(all, 6, async (m) => {
+      try {
+        const d = (await getJson(m.link)).data || {};
+        const got = [...(d.reward_groups || []).flatMap((g) => g.items || []), ...(d.reward_items || [])];
+        for (const it of got) { const nk = nameKey(it.name || ''); if (names.has(nk)) addMission(rewards, nk, d); }
+      } catch { failed++; }
+    });
+    if (failed > all.length / 10) throw new Error(`mission rewards: ${failed} of ${all.length} requests failed`);
+    console.log(`Armor: read the rewards of ${all.length} missions (${failed} failed).`);
+  }
+  return { recipes, unlocks, rewards, version };
+}
+
 export async function updateArmor({ previous, items, getJson, now = Date.now() }) {
   if (previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS && previous.pricesAt === items?.fetchedAt) {
     console.log(`Armor: reusing data from ${new Date(previous.fetchedAt).toISOString()}.`);
@@ -111,6 +184,8 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
   try {
     // Stats change only with a game patch: reuse them for a day, but re-attach prices whenever items.json changes.
     let armor;
+    let missions = previous?.missions || [];
+    let msrc = previous?.msrc || null;
     if (previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS) {
       armor = previous.armor.map(({ b, sl, ...a }) => a);
     } else {
@@ -121,6 +196,31 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
           if (!it.name || /placeholder|\[|<=|^@/i.test(it.name)) continue;
           armor.push(shapeArmor(it));
         }
+      }
+      // Recipes and missions, for pieces that can be crafted or are given by missions.
+      try {
+        const s = await updateSources({ names: new Set(armor.map((a) => nameKey(a.n))), previous: previous?.msrc, getJson });
+        const list = [];
+        const index = new Map();
+        const ref = (byKey) => [...(byKey?.values() || [])].map((m) => {
+          const k = missionKey(m);
+          if (!index.has(k)) { index.set(k, list.length); list.push(m); }
+          return index.get(k);
+        });
+        for (const a of armor) {
+          const nk = nameKey(a.n);
+          const rc = s.recipes.get(nk);
+          if (rc) { a.rc = { ...rc }; const m = ref(s.unlocks.get(nk)); if (m.length) a.rc.m = m; }
+          const rw = ref(s.rewards.get(nk));
+          if (rw.length) a.rw = rw;
+        }
+        missions = list;
+        msrc = { rewardsVersion: s.version, rewards: Object.fromEntries([...s.rewards].map(([nk, byKey]) => [nk, [...byKey.values()]])) };
+        console.log(`Armor: ${s.recipes.size} recipes, ${list.length} missions.`);
+      } catch (err) {
+        console.error(`Armor recipes and missions failed: ${err.message}`);
+        const old = new Map((previous?.armor || []).map((a) => [`${a.p}|${nameKey(a.n)}`, a]));
+        for (const a of armor) { const o = old.get(`${a.p}|${nameKey(a.n)}`); if (o?.rc) a.rc = o.rc; if (o?.rw) a.rw = o.rw; }
       }
     }
 
@@ -150,6 +250,8 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
       fetchedAt: previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS ? previous.fetchedAt : now,
       pricesAt: items?.fetchedAt || null,
       terminals: terms,
+      missions,
+      msrc,
       armor,
     };
   } catch (err) {

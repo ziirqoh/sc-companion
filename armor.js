@@ -505,9 +505,40 @@ function armorDetail(a, buy, sell) {
     <div><h3>Stats</h3><dl class="ar-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
   </div>
   <div class="explorer">
-    <div><h3>Where to buy (${buy.length}) <span class="sub">· aUEC</span></h3>${arShopTable(buy, 'Price')}</div>
+    <div><h3>Where to buy (${buy.length}) <span class="sub">· aUEC</span></h3>${arShopTable(buy, 'Price')}${arHowToGet(a)}</div>
     <div>${arSetBlock(a)}</div>
   </div></div>`;
+}
+
+// One mission: its name, who gives it, the systems, and whether it's illegal.
+function arMissionLine(m) {
+  return `<li><b data-no-i18n>${esc(m.t)}</b>${m.g ? ` <span class="sub">· <span data-no-i18n>${esc(m.g)}</span></span>` : ''}${m.sys?.length ? ` <span class="sub">· ${m.sys.map(esc).join(', ')}</span>` : ''}${m.il ? ' <span class="badge bad">Illegal</span>' : ''}${m.r ? ` <span class="sub">· pays ${fmt(m.r)} aUEC</span>` : ''}</li>`;
+}
+const arMissionList = (ids) => {
+  const ms = (ids || []).map((i) => arData.missions?.[i]).filter(Boolean);
+  const shown = ms.slice(0, 8);
+  return `<ul class="ar-missions">${shown.map(arMissionLine).join('')}${ms.length > shown.length ? `<li class="sub">+${ms.length - shown.length} more</li>` : ''}</ul>`;
+};
+// Ingredient amount: SCU of a resource, or a number of items.
+const arAmount = ([name, q, unit]) => `<span data-no-i18n>${esc(name)}</span>${q == null ? '' : ` <span class="sub" data-no-i18n>${unit === 'SCU' ? `${fmt1(q, 3)} SCU` : `× ${fmt(q)}`}</span>`}`;
+
+// How to get the piece other than buying it: the crafting recipe, the missions that give it, and loot.
+function arHowToGet(a) {
+  const parts = [];
+  if (a.rc) {
+    const rc = a.rc;
+    parts.push(`<div class="ar-how"><h4>Craft it</h4>
+      <p class="sub"><span>Use a crafting station.</span>${rc.t ? ` <span>Time:</span> <b data-no-i18n>${esc(rc.t.replace(/(\d+) hours?/, '$1 h').replace(/(\d+) minutes?/, '$1 min').replace(/(\d+) seconds?/, '$1 s'))}</b>` : ''}</p>
+      <p class="sub">You need:</p>
+      <ul class="ar-recipe">${rc.i.map((x) => `<li>${arAmount(x)}</li>`).join('')}</ul>
+      ${rc.d ? '<p class="sub">You have this blueprint from the start.</p>'
+        : rc.m?.length ? `<p class="sub">First get the blueprint: these missions can give it.</p>${arMissionList(rc.m)}`
+        : '<p class="sub">First get the blueprint. The game data doesn\'t say which mission gives it.</p>'}
+    </div>`);
+  }
+  if (a.rw?.length) parts.push(`<div class="ar-how"><h4>Mission reward</h4><p class="sub">These missions give you the piece itself:</p>${arMissionList(a.rw)}</div>`);
+  if (a.loot) parts.push(`<div class="ar-how"><h4>Loot</h4><p class="sub">It can be looted in crates and lockers, from enemies, in bunkers and in derelict ships. The game files don't say exactly where.</p></div>`);
+  return parts.length ? `<h3 class="ar-how-title">How to get it</h3>${parts.join('')}` : '';
 }
 
 // ---------- Kit builder ----------

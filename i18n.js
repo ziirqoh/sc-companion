@@ -1756,6 +1756,22 @@ const STRINGS = [
   ['this piece', 'cette pièce', 'dieses Teil', 'esta pieza'],
   ['Open this piece', 'Ouvrir cette pièce', 'Dieses Teil öffnen', 'Abrir esta pieza'],
 
+  // Armor: how to get it
+  ['How to get it', 'Comment l’obtenir', 'So bekommst du es', 'Cómo conseguirla'],
+  ['Craft it', 'La fabriquer', 'Herstellen', 'Fabricarla'],
+  ['Use a crafting station.', 'Utilisez un poste de fabrication.', 'Nutze eine Fertigungsstation.', 'Usa una estación de fabricación.'],
+  ['Time:', 'Durée :', 'Dauer:', 'Tiempo:'],
+  ['You need:', 'Il vous faut :', 'Du brauchst:', 'Necesitas:'],
+  ['You have this blueprint from the start.', 'Vous avez ce plan dès le départ.', 'Diesen Bauplan hast du von Anfang an.', 'Tienes este plano desde el principio.'],
+  ['First get the blueprint: these missions can give it.', 'Obtenez d’abord le plan : ces missions peuvent le donner.', 'Hol dir zuerst den Bauplan: Diese Missionen können ihn geben.', 'Primero consigue el plano: estas misiones pueden darlo.'],
+  ['First get the blueprint.', 'Obtenez d’abord le plan.', 'Hol dir zuerst den Bauplan.', 'Primero consigue el plano.'],
+  ["The game data doesn't say which mission gives it.", 'Les données du jeu ne disent pas quelle mission le donne.', 'Die Spieldaten sagen nicht, welche Mission ihn gibt.', 'Los datos del juego no dicen qué misión lo da.'],
+  ['Mission reward', 'Récompense de mission', 'Missionsbelohnung', 'Recompensa de misión'],
+  ['These missions give you the piece itself:', 'Ces missions vous donnent la pièce elle-même :', 'Diese Missionen geben dir das Teil selbst:', 'Estas misiones te dan la pieza en sí:'],
+  ['It can be looted in crates and lockers, from enemies, in bunkers and in derelict ships.', 'Elle se trouve en butin dans les caisses et casiers, sur les ennemis, dans les bunkers et les épaves.', 'Es ist als Beute zu finden: in Kisten und Spinden, bei Gegnern, in Bunkern und Wracks.', 'Se encuentra como botín en cajas y taquillas, en enemigos, en búnkeres y naves abandonadas.'],
+  ["The game files don't say exactly where.", 'Les fichiers du jeu ne disent pas où exactement.', 'Die Spieldateien sagen nicht genau, wo.', 'Los archivos del juego no dicen dónde exactamente.'],
+  ['pays {n} aUEC', 'paie {n} aUEC', 'zahlt {n} aUEC', 'paga {n} aUEC'],
+
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],
   ['Against', 'Contre', 'Gegen', 'Contra'],

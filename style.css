@@ -581,3 +581,9 @@ button.primary:hover { filter: brightness(1.08); }
 .ar-setbar { align-items: center; justify-content: space-between; }
 .ar-set-table tr.top td { font-weight: 600; }
 @media (max-width: 600px) { .ar-set-table th:nth-child(2), .ar-set-table td:nth-child(2) { display: none; } .ar-set-table .ar-thumb { width: 34px; height: 44px; } .ar-set-table .ar-name { gap: 6px; } }
+.ar-how-title { margin: 16px 0 8px; }
+.ar-how { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
+.ar-how h4 { margin: 0 0 4px; font-size: 14px; }
+.ar-how p { margin: 4px 0; }
+.ar-recipe, .ar-missions { margin: 4px 0 6px; padding-left: 20px; }
+.ar-missions li, .ar-recipe li { margin: 3px 0; }
