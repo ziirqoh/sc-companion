@@ -4,7 +4,7 @@
 
 const WIKI_API = 'https://api.star-citizen.wiki/api/v2';
 const MAX_AGE_MS = 23 * 60 * 60 * 1000;
-export const ARMOR_FORMAT = 1;
+export const ARMOR_FORMAT = 2;
 
 // Wiki item type -> our slot, and the UEX item categories for that slot (see items.json "categories").
 const SLOTS = {
@@ -29,6 +29,14 @@ async function getAllPages(getJson, endpoint) {
 const round = (n, d = 0) => (n == null || isNaN(n) ? null : Math.round(n * 10 ** d) / 10 ** d);
 // "Less damage taken", in %, from a damage multiplier (0.6 -> 40).
 const cut = (m) => (m == null ? null : round((1 - m) * 100));
+// Picture from the wiki (starcitizen.tools, sometimes cstone.space), without the common prefix to keep the file small.
+const WIKI_MEDIA = 'https://media.starcitizen.tools/';
+function picture(it) {
+  const im = it.images?.[0];
+  const url = (im?.thumbnail_url || im?.original_url || '').replace(/\?.*$/, '');
+  if (!url) return null;
+  return url.startsWith(WIKI_MEDIA) ? url.slice(WIKI_MEDIA.length) : url;
+}
 const nameKey = (s) => s.toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ').trim();
 
 // Light / Medium / Heavy / Super heavy, or the kind of suit or helmet.
@@ -86,6 +94,7 @@ function shapeArmor(it) {
     g: cl.gforce_resistance ? round(cl.gforce_resistance * 100) : null, // % change in G-force tolerance
     c: carrySlots(it.ports),
     core: dd['Core Compatibility'] || null, // backpacks: which cores they fit on
+    img: picture(it),
     rar: it.rarity || null,
     loot: !!it.is_lootable,
     craft: !!it.is_craftable,

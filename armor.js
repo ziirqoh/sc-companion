@@ -46,6 +46,18 @@ async function loadArmor() {
   return arLoading;
 }
 
+// Picture URL at about the width asked for. Wiki thumbnails can be fetched at any width; other pictures come as they are.
+function arImg(a, w) {
+  if (!a.img) return null;
+  if (/^https?:/.test(a.img)) return a.img;
+  // A full-size wiki picture: ask for a thumbnail of it instead (a few KB instead of several hundred).
+  const path = a.img.startsWith('thumb/') ? a.img : `thumb/${a.img}/${w}px-${a.img.split('/').pop()}.webp`;
+  return `https://media.starcitizen.tools/${path.replace(/\/\d+px-/, `/${w}px-`)}`;
+}
+const arPic = (a, w, cls) => {
+  const src = arImg(a, w);
+  return src ? `<img class="${cls}" src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : `<span class="${cls} ar-nopic" aria-hidden="true"></span>`;
+};
 const arShop = (tid) => arData.terminals[tid] || { n: `Shop ${tid}`, at: '', sys: null };
 const arBuy = (a, sys) => (a.b || []).filter((r) => !sys || arShop(r[0]).sys === sys);
 const arSell = (a, sys) => (a.sl || []).filter((r) => !sys || arShop(r[0]).sys === sys);
@@ -185,7 +197,7 @@ function renderArmor() {
       const shop = best && arShop(best[0]);
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-armor="${esc(a.key)}">
-        <td><div class="loc">${open ? '▾' : '▸'} ${esc(a.n)}</div><div class="sub">${esc(a.mk || '')}</div></td>
+        <td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(a.n)}</div><div class="sub">${esc(a.mk || '')}</div></div></div></td>
         <td>${AR_SLOTS[a.p]}${a.w ? `<div class="sub">${esc(a.w)}</div>` : ''}</td>
         <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td>
         <td class="num">${tempText(a.t)}</td>
@@ -234,7 +246,9 @@ function armorDetail(a, buy, sell) {
     ['Rarity', [a.rar, a.loot && 'lootable', a.craft && 'craftable'].filter(Boolean).map(esc).join(' · ') || '—'],
   ].filter(Boolean);
   const inKit = kit[a.p] === a.n;
-  return `<div class="ar-wrap"><div class="ar-detail">
+  const big = arImg(a, 640);
+  return `<div class="ar-wrap"><div class="ar-detail${big ? ' has-pic' : ''}">
+    ${big ? `<a class="ar-photo" href="${esc(big)}" target="_blank" rel="noopener" title="Open the picture"><img src="${esc(arImg(a, 320))}" alt="${esc(a.n)}" loading="lazy" onerror="this.closest('.ar-photo').remove()"></a>` : ''}
     <div class="ar-verdict">
       ${pros.length ? `<h3>Good for</h3><ul class="ar-pros">${pros.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''}
       ${cons.length ? `<h3>Downsides</h3><ul class="ar-cons">${cons.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''}
@@ -282,7 +296,7 @@ function renderKit() {
     if (!a) return `<tr><td>${AR_SLOTS[slot]}</td><td colspan="6" class="muted">—</td></tr>`;
     const best = arBuy(a, sys)[0];
     const shop = best && arShop(best[0]);
-    return `<tr><td>${AR_SLOTS[slot]}</td><td><div class="loc">${esc(a.n)}</div><div class="sub">${esc([a.w, a.mk].filter(Boolean).join(' · '))}</div></td>
+    return `<tr><td>${AR_SLOTS[slot]}</td><td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${esc(a.n)}</div><div class="sub">${esc([a.w, a.mk].filter(Boolean).join(' · '))}</div></div></div></td>
       <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td><td class="num">${a.r?.en != null ? `${a.r.en}%` : '—'}</td>
       <td class="num">${tempText(a.t)}</td><td class="num">${a.cap ? arStorage(a.cap) : '—'}</td>
       <td class="num">${best ? `${fmt(best[1])}<div class="sub">${esc(shop.n)}</div>` : `<span class="muted">not sold${sys ? ` in ${esc(sys)}` : ''}</span>`}</td></tr>`;

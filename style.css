@@ -529,3 +529,10 @@ details.duel .card { flex: 1 1 240px; }
 /* Keep the open piece on screen when the table scrolls sideways on a phone. */
 .ar-wrap { position: sticky; left: 12px; max-width: calc(100vw - 72px); white-space: normal; }
 @media (min-width: 1100px) { .ar-wrap { max-width: none; position: static; } }
+.ar-name { display: flex; align-items: center; gap: 10px; }
+.ar-thumb { width: 44px; height: 58px; flex: none; object-fit: cover; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
+.ar-nopic { display: inline-block; }
+.ar-detail.has-pic { grid-template-columns: 220px 1.2fr 1fr 1fr; }
+.ar-photo { display: block; }
+.ar-photo img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+@media (max-width: 1100px) { .ar-detail.has-pic { grid-template-columns: 1fr; } .ar-photo img { max-width: 260px; } }
