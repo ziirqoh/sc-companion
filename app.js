@@ -22,13 +22,25 @@ let openRoute = null;       // route key expanded inside that commodity
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => (n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString('en-US'));
 // Reads a number input, ignoring the thousands separators shown in money fields.
+// Money can be typed short: 250k is 250,000 and 1.5m is 1,500,000.
 const num = (el) => {
-  const digits = el.value.replace(/[^\d]/g, '');
+  const v = el.value.replace(/,/g, '').trim();
+  const short = v.match(/^(\d*\.?\d+|\d+\.)\s*([km])?$/i);
+  if (short) return Math.round(Number(short[1]) * (short[2] ? (short[2].toLowerCase() === 'k' ? 1e3 : 1e6) : 1));
+  const digits = v.replace(/[^\d]/g, '');
   return digits === '' ? null : Number(digits);
 };
 
 // Money fields show "1,250,000" while you type. The caret stays after the same digit.
+// "250k" or "1.5m" turns into the full amount as soon as you type the k or m; a decimal waits for it.
 function formatMoneyInput(el) {
+  const raw = el.value.replace(/,/g, '').trim();
+  if (/^\d*\.?\d+\s*[km]$/i.test(raw)) {
+    el.value = num(el).toLocaleString('en-US');
+    if (document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+    return;
+  }
+  if (/^\d*\.\d*$/.test(raw) && document.activeElement === el) return;
   const digitsBeforeCaret = el.value.slice(0, el.selectionStart ?? el.value.length).replace(/[^\d]/g, '').length;
   const digits = el.value.replace(/[^\d]/g, '').replace(/^0+(?=\d)/, '');
   el.value = digits ? Number(digits).toLocaleString('en-US') : '';
@@ -39,6 +51,9 @@ function formatMoneyInput(el) {
 
 document.querySelectorAll('input.money').forEach((el) => {
   el.addEventListener('input', () => formatMoneyInput(el));
+  el.addEventListener('blur', () => { // "1.5" left without k or m is rounded
+    if (el.value.includes('.')) { el.value = num(el)?.toLocaleString('en-US') ?? ''; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  });
   formatMoneyInput(el);
 });
 
@@ -332,6 +347,7 @@ function initSelectors() {
       if (levski) $('s-location').value = levski.id;
     }
     selectorsReady = true;
+    window.dispatchEvent(new Event('trade-ready')); // setup.js applies "Your setup" now that the saved settings are in place
   }
   updatePlannerControls();
 }

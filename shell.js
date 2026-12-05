@@ -63,7 +63,9 @@
 
   function render() {
     const q = fold(input.value.trim());
-    shown = q ? items.filter((it) => fold(`${it.name} ${it.section}`).includes(q)) : items;
+    // With nothing typed, the tools you used last come first.
+    const byRecent = [...recentItems(items), ...items.filter((it) => !recent.includes(it.href))];
+    shown = q ? items.filter((it) => fold(`${it.name} ${it.section}`).includes(q)) : byRecent;
     active = Math.min(active, Math.max(shown.length - 1, 0));
     list.innerHTML = shown.length
       ? shown.map((it, i) => `<li role="option" id="jump-${i}" data-i="${i}" class="${i === active ? 'active' : ''}" aria-selected="${i === active}"><svg class="icon" aria-hidden="true"><use href="${it.icon}"/></svg><span>${esc(it.name)}</span>${it.section ? `<span class="jump-section">${esc(it.section)}</span>` : ''}</li>`).join('')
@@ -125,4 +127,86 @@
       input.select();
     } else if (e.key === 'Escape') closeMenu();
   });
+
+  // ---------- recent tools ----------
+  // The last tools you opened: first in the search, and "Pick up where you left off" on the front page.
+  const RECENT_KEY = 'sc-companion-recent';
+  let recent = (() => { try { return JSON.parse(localStorage.getItem(RECENT_KEY)) || []; } catch { return []; } })();
+
+  function recentItems(all) {
+    return recent.map((href) => all.find((it) => it.href === href)).filter(Boolean);
+  }
+  function currentTool() {
+    const page = document.querySelector('.page.active');
+    if (!page || page.id === 'page-home') return null;
+    const tab = page.querySelector('.sub-nav .tab.active');
+    return (tab || document.querySelector(`.main-nav .tab[data-page="${page.id.slice(5)}"]`))?.getAttribute('href') || null;
+  }
+  function remember() {
+    const href = currentTool();
+    if (!href) return;
+    recent = [href, ...recent.filter((h) => h !== href)].slice(0, 6);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recent)); } catch {}
+  }
+  function renderRecent() {
+    const list = recentItems(collect()).slice(0, 4);
+    $('home-recent-wrap').hidden = !list.length;
+    $('home-recent').innerHTML = list.map((it) => `<a class="recent-item" href="${esc(it.href)}"><svg class="icon" aria-hidden="true"><use href="${it.icon}"/></svg><span><b>${esc(it.name)}</b>${it.section ? `<small>${esc(it.section)}</small>` : ''}</span></a>`).join('');
+  }
+
+  // ---------- instructions folded to two lines ----------
+  // Each tool's instructions show their first two lines; "Show more" opens the rest.
+  document.querySelectorAll('.hint').forEach((hint) => {
+    hint.classList.add('clamp');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'link-btn hint-toggle';
+    btn.hidden = true;
+    btn.textContent = 'Show more';
+    btn.addEventListener('click', () => {
+      const open = hint.classList.toggle('clamp') === false;
+      btn.textContent = open ? 'Show less' : 'Show more';
+      btn.setAttribute('aria-expanded', String(open));
+    });
+    btn.setAttribute('aria-expanded', 'false');
+    hint.after(btn);
+  });
+  function fitHints() {
+    document.querySelectorAll('.page.active .hint.clamp').forEach((hint) => {
+      if (!hint.offsetParent) return; // a tab that isn't showing
+      hint.nextElementSibling.hidden = hint.scrollHeight <= hint.clientHeight + 1;
+    });
+  }
+
+  // ---------- "More options" says how many are on ----------
+  function isChanged(el) {
+    if (el.type === 'checkbox') return el.checked !== el.defaultChecked;
+    if (el.tagName === 'SELECT') {
+      const first = [...el.options].find((o) => o.defaultSelected) || el.options[0];
+      return !!first && el.value !== first.value;
+    }
+    return el.value !== el.defaultValue;
+  }
+  function countOptions(details) {
+    const n = [...details.querySelectorAll('select, input')].filter(isChanged).length;
+    details.querySelector('.opt-count').textContent = n ? String(n) : '';
+  }
+  const countAll = () => document.querySelectorAll('details.more-options').forEach(countOptions);
+  ['input', 'change'].forEach((type) => document.addEventListener(type, (e) => {
+    const d = e.target.closest?.('details.more-options');
+    if (d) countOptions(d);
+  }));
+  window.addEventListener('trade-ready', countAll); // the saved settings are in place (app.js)
+
+  // ---------- on every page change ----------
+  function onRoute() {
+    remember();
+    if (!$('page-home').classList.contains('active')) { fitHints(); countAll(); return; }
+    renderRecent();
+  }
+  window.addEventListener('hashchange', onRoute);
+  window.addEventListener('resize', () => requestAnimationFrame(fitHints));
+  // After a language switch (i18n.js has already translated the page): new text, new lengths.
+  $('lang-select').addEventListener('change', () => { renderRecent(); requestAnimationFrame(fitHints); });
+  onRoute();
 })();

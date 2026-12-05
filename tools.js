@@ -336,7 +336,10 @@ function initTravelUi() {
   if (has($('tr-from'), trPrefs.from)) $('tr-from').value = trPrefs.from;
   if (has($('tr-to'), trPrefs.to)) $('tr-to').value = trPrefs.to;
   else if ($('tr-to').options.length > 1) $('tr-to').selectedIndex = 1;
-  if (has($('tr-ship'), trPrefs.ship)) $('tr-ship').value = trPrefs.ship;
+  // The ship from "Your setup" (setup.js) first, else the one you last used here.
+  const setupShip = window.scSetup?.ship;
+  if (has($('tr-ship'), setupShip)) $('tr-ship').value = setupShip;
+  else if (has($('tr-ship'), trPrefs.ship)) $('tr-ship').value = trPrefs.ship;
 }
 
 // The trip as legs: direct if a distance is reported, otherwise through the jump point gateways.

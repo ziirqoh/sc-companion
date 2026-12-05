@@ -1,10 +1,14 @@
 # SC Companion
 
-A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `armor.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`, `shell.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
+A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `armor.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`, `setup.js`, `shell.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
 
 Live site: https://ziirqoh.github.io/sc-companion/
 
-The front page (`#/`) shows live stats and a highlight from each tool. The tools are grouped under **Trade Companion** (`#/trade/...`), **Mining Companion** (`#/mining/...`), **Salvage Companion** (`#/salvage/...`), **Ships** (`#/ships/...`), the **Item Finder** (`#/items`), **Armor** (`#/armor/...`) and **Tools** (`#/tools/...`).
+The front page (`#/`) starts from what you want to do (sell your cargo, find a trade run, sell ore or salvage, choose a ship, gear up, plan a quantum jump, split the earnings), then shows the tools you used last, live picks for your setup (best buy where you are, best trade run, biggest margin, best ore and salvage prices) and a list of every tool.
+
+**Your setup:** enter your ship, cargo space, budget and where you are once (the card on the front page and in the menu). Every tool that needs them uses them: the Sell Finder and Best Routes share the cargo space and budget, the Sell Finder starts where you are, and Quantum Travel uses your ship. Choosing a ship fills in its cargo space, and changing one of these in a tool changes the setup too. `setup.js` keeps them in step; they are saved in your browser.
+
+**Typing less:** money fields take shortcuts (`250k` is 250,000, `1.5m` is 1,500,000). Each tool’s instructions show two lines with **Show more** for the rest, and the filters you need less often (in Best Routes and the Ship Database) are under **More options**, which shows how many of them are on. The tools are grouped under **Trade Companion** (`#/trade/...`), **Mining Companion** (`#/mining/...`), **Salvage Companion** (`#/salvage/...`), **Ships** (`#/ships/...`), the **Item Finder** (`#/items`), **Armor** (`#/armor/...`) and **Tools** (`#/tools/...`).
 
 A sidebar on the left lists every section (on phones and small tablets it opens from the ☰ button) and shows how fresh the data is, when the next update is due and a Refresh button. Each section has a tab bar for its tools. The top bar has **Jump to a tool** (press Ctrl K, or /, and type a tool’s name), a dark/light theme switch (it follows your system setting until you choose) and a language menu (English, French, German, Spanish). `shell.js` runs the sidebar menu and the search. The page is written in English; `i18n.js` holds the translations and swaps the text as it appears. Place, commodity and ship names stay in English, as in the game. To translate new text, add a row to `STRINGS` in `i18n.js`.
 

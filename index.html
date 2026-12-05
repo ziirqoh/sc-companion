@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=46">
+  <link rel="stylesheet" href="style.css?v=47">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -79,6 +79,11 @@
         <a class="tab" data-page="tools" href="#/tools/split"><svg class="icon"><use href="#i-tools"/></svg><span>Tools</span> <span id="tm-badge" class="nav-badge" title="Timers running"></span></a>
       </nav>
 
+      <div class="setup-card side-setup">
+        <div class="setup-head"><span>Your setup</span><button class="link-btn setup-edit" type="button">Edit</button></div>
+        <div class="setup-body"></div>
+      </div>
+
       <div class="side-status" aria-live="polite">
         <div class="live-line"><span class="pulse" aria-hidden="true"></span><span id="status-text">Loading…</span></div>
         <div id="countdown" class="countdown"></div>
@@ -109,166 +114,136 @@
       </header>
 
   <main id="content" tabindex="-1">
-    <!-- Front page -->
+    <!-- Front page: start from what you want to do -->
     <div id="page-home" class="page">
       <section class="hero">
         <div class="hero-copy">
           <p class="kicker"><span class="pulse" aria-hidden="true"></span>Live economy data</p>
           <h2>Welcome to SC Companion</h2>
           <p>Tools that help you understand Star Citizen's economy: what to buy, where to sell it, and what every shop has in stock. Prices come from player reports and refresh every 15 minutes.</p>
-          <div class="hero-actions">
-            <a class="button" href="#/trade/routes"><svg class="icon"><use href="#i-route"/></svg>Best Routes</a>
-            <a class="button ghost" href="#/trade/sell"><svg class="icon"><use href="#i-pin"/></svg>Sell Finder</a>
-            <a class="button ghost" href="#/ships"><svg class="icon"><use href="#i-ship"/></svg>Ship Database</a>
+          <div class="setup-card home-setup">
+            <div class="setup-head"><span>Your setup</span><button class="link-btn setup-edit" type="button">Edit</button></div>
+            <div class="setup-body"></div>
+            <p class="sub setup-why">Every tool uses your ship, cargo, budget and location, so you only enter them once.</p>
           </div>
         </div>
         <div id="home-stats" class="stats"></div>
       </section>
 
+      <section id="home-recent-wrap" class="home-section recent" hidden>
+        <h2 class="small-head">Pick up where you left off</h2>
+        <div id="home-recent" class="recent-list" data-no-i18n></div>
+      </section>
+
       <section class="home-section">
-        <div class="section-head">
-          <h2><span class="section-icon"><svg class="icon"><use href="#i-trade"/></svg></span>Trade Companion</h2>
-          <a class="more-link" href="#/trade/sell">Open Trade Companion →</a>
+        <h2 class="small-head">What do you want to do?</h2>
+        <div class="intent-grid">
+          <a class="intent" href="#/trade/multi">
+            <span class="intent-icon"><svg class="icon"><use href="#i-layers"/></svg></span>
+            <span class="intent-text"><b>Sell what I'm carrying</b><span>Several goods in your hold? The one place that buys them all.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/trade/routes">
+            <span class="intent-icon"><svg class="icon"><use href="#i-route"/></svg></span>
+            <span class="intent-text"><b>Find a trade run</b><span>What to buy, where, and where to sell it, for your budget and hold.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/mining/sell">
+            <span class="intent-icon"><svg class="icon"><use href="#i-mining"/></svg></span>
+            <span class="intent-text"><b>Sell my ore</b><span>The best place for your ore and gems, raw or refined.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/salvage/sell">
+            <span class="intent-icon"><svg class="icon"><use href="#i-coins"/></svg></span>
+            <span class="intent-text"><b>Sell my salvage</b><span>Where RMC and Construction Materials pay the most.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/ships/finder">
+            <span class="intent-icon"><svg class="icon"><use href="#i-users"/></svg></span>
+            <span class="intent-text"><b>Choose a ship</b><span>The best ships for your group, what you want to do and your budget.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/armor/kit">
+            <span class="intent-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+            <span class="intent-text"><b>Gear up</b><span>A full armour kit for the job, within your budget.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/tools/travel">
+            <span class="intent-icon"><svg class="icon"><use href="#i-orbit"/></svg></span>
+            <span class="intent-text"><b>Plan a quantum jump</b><span>Travel time, fuel, and what's waiting at the other end.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
+          <a class="intent" href="#/tools/split">
+            <span class="intent-icon"><svg class="icon"><use href="#i-scale"/></svg></span>
+            <span class="intent-text"><b>Split the earnings</b><span>Who gets what after a crew run, costs paid back first.</span></span>
+            <svg class="icon intent-go" aria-hidden="true"><use href="#i-arrow"/></svg>
+          </a>
         </div>
-        <div class="feature-grid">
+      </section>
+
+      <section class="home-section">
+        <h2 class="small-head">Right now</h2>
+        <div class="feature-grid live-grid">
           <a class="feature" href="#/trade/sell">
             <div class="feature-icon"><svg class="icon"><use href="#i-pin"/></svg></div>
             <h3>Sell Finder</h3>
-            <p>Choose where you are. See what the shop sells, its stock, and the best place to sell each item.</p>
             <div id="home-sell" class="feature-live"></div>
           </a>
           <a class="feature" href="#/trade/routes">
             <div class="feature-icon"><svg class="icon"><use href="#i-route"/></svg></div>
             <h3>Best Routes</h3>
-            <p>Enter how much you want to invest and your cargo space. Get what to buy, where to buy it, and where to sell it.</p>
             <div id="home-routes" class="feature-live"></div>
-          </a>
-          <a class="feature" href="#/trade/multi">
-            <div class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></div>
-            <h3>Multi-Sell</h3>
-            <p>Carrying 2, 3 or 4 different goods? Find the one place that buys them all for the biggest total profit.</p>
           </a>
           <a class="feature" href="#/trade/commodities">
             <div class="feature-icon"><svg class="icon"><use href="#i-list"/></svg></div>
             <h3>Commodity Guide</h3>
-            <p>Every tradeable commodity with its risks, cheapest buy, best sell and max margin. Sort by any column.</p>
             <div id="home-commodities" class="feature-live"></div>
           </a>
-          <a class="feature" href="#/trade/contracts">
-            <div class="feature-icon"><svg class="icon"><use href="#i-contract"/></svg></div>
-            <h3>Hauling Contracts</h3>
-            <p>Compare hauling contracts by pay per hour and per SCU, and against a commodity run with the same hold.</p>
-          </a>
-        </div>
-      </section>
-
-      <section class="home-section">
-        <div class="section-head">
-          <h2><span class="section-icon"><svg class="icon"><use href="#i-mining"/></svg></span>Mining Companion</h2>
-          <a class="more-link" href="#/mining/sell">Open Mining Companion →</a>
-        </div>
-        <div class="feature-grid">
           <a class="feature" href="#/mining/sell">
             <div class="feature-icon"><svg class="icon"><use href="#i-mining"/></svg></div>
             <h3>Sell Ore</h3>
-            <p>Enter the ore and gems you carry. See the best place to sell all of it, and what every ore is worth raw and refined.</p>
             <div id="home-mining" class="feature-live"></div>
           </a>
-          <a class="feature" href="#/mining/refine">
-            <div class="feature-icon"><svg class="icon"><use href="#i-flask"/></svg></div>
-            <h3>Refinery</h3>
-            <p>Find the refinery with the best yield for your ore, and compare the terminal's quotes for every method by profit and profit per hour.</p>
-          </a>
-          <a class="feature" href="#/mining/guide">
-            <div class="feature-icon"><svg class="icon"><use href="#i-book"/></svg></div>
-            <h3>Mining Guide</h3>
-            <p>Mining by hand, with a ROC or with a ship, step by step, plus lasers, modules and refining.</p>
-          </a>
-        </div>
-      </section>
-
-      <section class="home-section">
-        <div class="section-head">
-          <h2><span class="section-icon"><svg class="icon"><use href="#i-salvage"/></svg></span>Salvage Companion</h2>
-          <a class="more-link" href="#/salvage/sell">Open Salvage Companion →</a>
-        </div>
-        <div class="feature-grid">
           <a class="feature" href="#/salvage/sell">
             <div class="feature-icon"><svg class="icon"><use href="#i-coins"/></svg></div>
             <h3>Sell Salvage</h3>
-            <p>Enter how much RMC and Construction Materials you carry. See where to sell them for the most aUEC, all at one stop or material by material.</p>
             <div id="home-salvage-sell" class="feature-live"></div>
           </a>
           <a class="feature" href="#/salvage/ships">
             <div class="feature-icon"><svg class="icon"><use href="#i-ship"/></svg></div>
             <h3>Salvage Ships</h3>
-            <p>Every salvage ship, from the Salvation to the Reclaimer: capacity, crew, what it can break apart, and a step-by-step guide to using it.</p>
             <div id="home-salvage-ships" class="feature-live"></div>
           </a>
-          <a class="feature" href="#/salvage/guide">
-            <div class="feature-icon"><svg class="icon"><use href="#i-book"/></svg></div>
-            <h3>Salvage Guide</h3>
-            <p>How salvage works, how to take and finish salvage contracts, what's legal, and how to turn wrecks into aUEC.</p>
-            <div class="feature-live"><span class="label">Start here if you've never salvaged.</span></div>
-          </a>
         </div>
       </section>
 
       <section class="home-section">
-        <div class="section-head">
-          <h2><span class="section-icon"><svg class="icon"><use href="#i-ship"/></svg></span>Ship Database</h2>
-          <a class="more-link" href="#/ships">Open Ship Database →</a>
-        </div>
-        <div class="feature-grid">
-          <a class="feature" href="#/ships">
-            <div class="feature-icon"><svg class="icon"><use href="#i-database"/></svg></div>
-            <h3>Every ship, every stat</h3>
-            <p>Look up any ship or vehicle: cargo and largest box size, speeds, weapons, missiles, components, shields, quantum drive, and where to buy or rent it in game.</p>
-          </a>
-          <a class="feature" href="#/ships/loadout">
-            <div class="feature-icon"><svg class="icon"><use href="#i-sliders"/></svg></div>
-            <h3>Loadout Builder</h3>
-            <p>Swap a ship's guns, missiles, lasers and components. See the stats, the cost, where to buy each part, and a duel estimate against any other ship.</p>
-          </a>
-          <a class="feature" href="#/items">
-            <div class="feature-icon"><svg class="icon"><use href="#i-search"/></svg></div>
-            <h3>Item Finder</h3>
-            <p>Where to buy any armour, weapon, clothing, component or gadget, the cheapest shop, and which shops buy it back.</p>
-          </a>
-          <a class="feature" href="#/armor/list">
-            <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
-            <h3>Armor</h3>
-            <p>Every helmet, core, arms, legs, backpack and undersuit: protection, temperature, storage, what it's good for, where to buy it, and a kit builder.</p>
-          </a>
-        </div>
-      </section>
-
-      <section class="home-section">
-        <div class="section-head">
-          <h2><span class="section-icon"><svg class="icon"><use href="#i-tools"/></svg></span>Tools</h2>
-          <a class="more-link" href="#/tools/split">Open Tools →</a>
-        </div>
-        <div class="feature-grid">
-          <a class="feature" href="#/tools/split">
-            <div class="feature-icon"><svg class="icon"><use href="#i-scale"/></svg></div>
-            <h3>Crew Split</h3>
-            <p>Share a run's earnings: costs paid back first, then the profit split by shares, with who sends what to whom.</p>
-          </a>
-          <a class="feature" href="#/tools/timers">
-            <div class="feature-icon"><svg class="icon"><use href="#i-timer"/></svg></div>
-            <h3>Timers</h3>
-            <p>Refinery jobs, rentals and anything else that takes time, with a notification when it's done.</p>
-          </a>
-          <a class="feature" href="#/tools/log">
-            <div class="feature-icon"><svg class="icon"><use href="#i-chart"/></svg></div>
-            <h3>Session Log</h3>
-            <p>Log your runs and find out which activity really pays best for you, per hour.</p>
-          </a>
-          <a class="feature" href="#/tools/travel">
-            <div class="feature-icon"><svg class="icon"><use href="#i-orbit"/></svg></div>
-            <h3>Quantum Travel</h3>
-            <p>Distance and travel time with your ship's quantum drive, fuel range, jump points, and the nearest refuel, repair or refinery.</p>
-          </a>
+        <h2 class="small-head">All tools</h2>
+        <div class="tool-index">
+          <div>
+            <h3><svg class="icon"><use href="#i-trade"/></svg>Trade Companion</h3>
+            <a href="#/trade/sell">Sell Finder</a><a href="#/trade/multi">Multi-Sell</a><a href="#/trade/routes">Best Routes</a><a href="#/trade/commodities">Commodity Guide</a><a href="#/trade/contracts">Hauling Contracts</a>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#i-mining"/></svg>Mining Companion</h3>
+            <a href="#/mining/sell">Sell Ore</a><a href="#/mining/refine">Refinery</a><a href="#/mining/guide">Mining Guide</a>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#i-salvage"/></svg>Salvage Companion</h3>
+            <a href="#/salvage/sell">Sell Salvage</a><a href="#/salvage/ships">Salvage Ships</a><a href="#/salvage/crates">Cargo Crates</a><a href="#/salvage/guide">Salvage Guide</a>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#i-ship"/></svg>Ships</h3>
+            <a href="#/ships">Ship Database</a><a href="#/ships/finder">Ship Finder</a><a href="#/ships/loadout">Loadout Builder</a>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#i-shield"/></svg>Armor</h3>
+            <a href="#/armor/list">Armor List</a><a href="#/armor/kit">Build my armour</a><a href="#/armor/guide">Armor Guide</a><a href="#/items">Item Finder</a>
+          </div>
+          <div>
+            <h3><svg class="icon"><use href="#i-tools"/></svg>Tools</h3>
+            <a href="#/tools/split">Crew Split</a><a href="#/tools/timers">Timers</a><a href="#/tools/log">Session Log</a><a href="#/tools/travel">Quantum Travel</a>
+          </div>
         </div>
       </section>
 
@@ -280,6 +255,33 @@
         </div>
       </section>
     </div>
+
+    <!-- Your setup: one place for the ship, cargo, budget and location every tool uses (setup.js) -->
+    <dialog id="setup-dialog" class="dialog" aria-labelledby="setup-title">
+      <form method="dialog">
+        <div class="dialog-head">
+          <h2 id="setup-title">Your setup</h2>
+          <button class="icon-btn" value="close" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button>
+        </div>
+        <p class="sub">Set these once: every tool uses them, and changing them in a tool changes them here too.</p>
+        <div class="dialog-fields">
+          <label>Your ship
+            <select id="su-ship"><option value="">No ship chosen</option></select>
+            <span id="su-ship-note" class="sub"></span>
+          </label>
+          <label>Cargo space (SCU)
+            <input id="su-cargo" type="number" min="1" step="1">
+          </label>
+          <label>Budget (aUEC)
+            <input id="su-budget" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="no limit · e.g. 250k">
+          </label>
+          <label>Where you are
+            <select id="su-location"></select>
+          </label>
+        </div>
+        <div class="dialog-actions"><button class="primary" value="done">Done</button></div>
+      </form>
+    </dialog>
 
     <!-- Trade Companion -->
     <div id="page-trade" class="page">
@@ -306,7 +308,7 @@
           <input id="s-cargo" type="number" min="1" step="1" value="96">
         </label>
         <label>Budget (aUEC, optional)
-          <input id="s-budget" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="no limit">
+          <input id="s-budget" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="no limit · e.g. 250k">
         </label>
         <label>Sort by
           <select id="s-sort">
@@ -362,7 +364,7 @@
       <p class="hint">Enter how much you want to invest and your cargo space. You'll get the best thing to buy, where to buy it, and where to sell it. If one item can't fill your hold, the plan adds others on the same route.</p>
       <div class="form">
         <label>Investment (aUEC)
-          <input id="p-budget" class="money" type="text" inputmode="numeric" autocomplete="off" value="250,000">
+          <input id="p-budget" class="money" type="text" inputmode="decimal" autocomplete="off" value="250,000" placeholder="no limit · e.g. 250k">
         </label>
         <label>Cargo space (SCU)
           <input id="p-cargo" type="number" min="1" step="1" value="96">
@@ -376,19 +378,24 @@
         <label>Start from
           <select id="p-from"><option value="">Anywhere</option></select>
         </label>
-        <label>Prices reported within
-          <select id="p-age">
-            <option value="24">24 hours</option>
-            <option value="72" selected>3 days</option>
-            <option value="168">7 days</option>
-            <option value="">Any age</option>
-          </select>
-        </label>
         <label class="check"><input id="p-same" type="checkbox" checked> Stay in one system</label>
         <label class="check"><input id="p-mix" type="checkbox" checked> Mix goods to fill the hold</label>
-        <label class="check loop-check" title="After selling, buy what the second location sells and the first location buys back, so you never fly empty"><input id="p-loop" type="checkbox"> Loop (round trip)</label>
-        <label class="check" title="Only routes where both the buy and the sell terminal load cargo onto your ship automatically"><input id="p-autoload" type="checkbox"> ⇅ Autoload only</label>
-        <label class="check"><input id="p-illegal" type="checkbox"> Include illegal goods</label>
+        <details class="more-options">
+          <summary>More options <span class="opt-count"></span></summary>
+          <div class="more-fields">
+            <label>Prices reported within
+              <select id="p-age">
+                <option value="24">24 hours</option>
+                <option value="72" selected>3 days</option>
+                <option value="168">7 days</option>
+                <option value="">Any age</option>
+              </select>
+            </label>
+            <label class="check loop-check" title="After selling, buy what the second location sells and the first location buys back, so you never fly empty"><input id="p-loop" type="checkbox"> Loop (round trip)</label>
+            <label class="check" title="Only routes where both the buy and the sell terminal load cargo onto your ship automatically"><input id="p-autoload" type="checkbox"> ⇅ Autoload only</label>
+            <label class="check"><input id="p-illegal" type="checkbox"> Include illegal goods</label>
+          </div>
+        </details>
       </div>
       <div id="p-plan"></div>
       <h2>More options by commodity <small class="muted">· click one to see all its routes</small></h2>
@@ -836,7 +843,7 @@
           </select>
         </label>
         <label>Budget (aUEC, total)
-          <input id="fd-budget" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="no limit">
+          <input id="fd-budget" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="no limit">
         </label>
         <label>Buy it
           <select id="fd-where">
@@ -881,20 +888,25 @@
             <option value="6">6+</option>
           </select>
         </label>
-        <label>Size
-          <select id="sh-size"><option value="">All sizes</option></select>
-        </label>
-        <label>Manufacturer
-          <select id="sh-maker"><option value="">All manufacturers</option></select>
-        </label>
-        <label>Where to buy
-          <select id="sh-buy">
-            <option value="">Anywhere</option>
-            <option value="game">In game (aUEC)</option>
-            <option value="pledge">Pledge store (on sale now)</option>
-            <option value="none">Not for sale right now</option>
-          </select>
-        </label>
+        <details class="more-options">
+          <summary>More options <span class="opt-count"></span></summary>
+          <div class="more-fields">
+            <label>Size
+              <select id="sh-size"><option value="">All sizes</option></select>
+            </label>
+            <label>Manufacturer
+              <select id="sh-maker"><option value="">All manufacturers</option></select>
+            </label>
+            <label>Where to buy
+              <select id="sh-buy">
+                <option value="">Anywhere</option>
+                <option value="game">In game (aUEC)</option>
+                <option value="pledge">Pledge store (on sale now)</option>
+                <option value="none">Not for sale right now</option>
+              </select>
+            </label>
+          </div>
+        </details>
       </div>
       <p id="sh-summary" class="sub"></p>
       <div class="table-wrap"><table id="sh-table"></table></div>
@@ -1018,7 +1030,7 @@
           </select>
         </label>
         <label>Budget (aUEC, whole kit)
-          <input id="ab-budget" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="no limit">
+          <input id="ab-budget" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="no limit">
         </label>
         <label>Buy in
           <select id="kit-system"><option value="">All systems</option><option>Stanton</option><option>Pyro</option><option>Nyx</option></select>
@@ -1133,7 +1145,7 @@
       <p class="hint">Share a run's earnings fairly. Enter what you earned and what it cost, then each crew member's shares and anything they paid out of their own pocket. Everyone gets their money back first, then the profit is split by shares.</p>
       <div class="form">
         <label>Earned (aUEC)
-          <input id="sp-earned" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+          <input id="sp-earned" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         </label>
         <label>Who holds the money
           <select id="sp-holder"></select>
@@ -1193,10 +1205,10 @@
           </select>
         </label>
         <label>Earned (aUEC)
-          <input id="lg-earned" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+          <input id="lg-earned" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         </label>
         <label>Spent (aUEC)
-          <input id="lg-spent" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
+          <input id="lg-spent" class="money" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
         </label>
         <label>Time (min)
           <input id="lg-minutes" type="number" min="0" step="1" placeholder="0">
@@ -1269,20 +1281,21 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=19"></script>
+  <script src="i18n.js?v=20"></script>
   <script src="shape.js?v=19"></script>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=32"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
   <script src="finder.js?v=2"></script>
   <script src="armor.js?v=17"></script>
   <script src="multisell.js?v=1"></script>
-  <script src="tools.js?v=1"></script>
+  <script src="tools.js?v=2"></script>
   <script src="mining.js?v=1"></script>
   <script src="items.js?v=1"></script>
   <script src="contracts.js?v=1"></script>
   <script src="a11y.js?v=2"></script>
-  <script src="shell.js?v=1"></script>
+  <script src="setup.js?v=1"></script>
+  <script src="shell.js?v=2"></script>
 </body>
 </html>
