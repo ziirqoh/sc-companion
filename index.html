@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=35">
+  <link rel="stylesheet" href="style.css?v=36">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -862,12 +862,13 @@
     <div id="page-armor" class="page">
     <nav class="sub-nav">
       <a class="tab" data-tab="list" href="#/armor/list">Armor List</a>
-      <a class="tab" data-tab="kit" href="#/armor/kit">Kit Builder</a>
+      <a class="tab" data-tab="kit" href="#/armor/kit">Build my armour</a>
       <a class="tab" data-tab="guide" href="#/armor/guide">Armor Guide</a>
     </nav>
 
     <section id="tab-ar-list" class="panel">
       <p class="hint">Every helmet, core, arms, legs, backpack and undersuit, with its stats from the game files: how much less damage you take, the temperatures and radiation it handles, storage and what it carries. Click a piece to see what it's good for, its downsides, and every shop that sells it and buys it back.</p>
+      <p class="ab-cta"><a class="button" href="#/armor/kit">Too many choices? Build my armour for me →</a></p>
       <div class="form">
         <label class="wide">Search
           <input id="ar-search" type="search" placeholder="armor, maker or kind…">
@@ -898,21 +899,49 @@
     </section>
 
     <section id="tab-ar-kit" class="panel">
-      <p class="hint">Put a full set together. Type or pick a piece for each slot to see the protection on each part of your body, the temperatures every piece handles, your storage, the cheapest total and the shops that sell everything. Your kit is saved in this browser.</p>
-      <div class="form kit-form">
-        <label>Helmet<input id="kit-helmet" list="kit-list-helmet" type="search" autocomplete="off" placeholder="any helmet…"><datalist id="kit-list-helmet"></datalist></label>
-        <label>Core (torso)<input id="kit-core" list="kit-list-core" type="search" autocomplete="off" placeholder="any core…"><datalist id="kit-list-core"></datalist></label>
-        <label>Arms<input id="kit-arms" list="kit-list-arms" type="search" autocomplete="off" placeholder="any arms…"><datalist id="kit-list-arms"></datalist></label>
-        <label>Legs<input id="kit-legs" list="kit-list-legs" type="search" autocomplete="off" placeholder="any legs…"><datalist id="kit-list-legs"></datalist></label>
-        <label>Backpack<input id="kit-backpack" list="kit-list-backpack" type="search" autocomplete="off" placeholder="any backpack…"><datalist id="kit-list-backpack"></datalist></label>
-        <label>Undersuit<input id="kit-undersuit" list="kit-list-undersuit" type="search" autocomplete="off" placeholder="any undersuit…"><datalist id="kit-list-undersuit"></datalist></label>
+      <p class="hint">Say what the armour is for and how much you can spend: it picks a full set for you (helmet, core, arms, legs, undersuit and a backpack if it's worth it) and shows where to buy each piece. You can change any piece afterwards.</p>
+      <div class="form ab-form">
+        <label>What for
+          <select id="ab-for">
+            <option value="combat">Combat and bunkers</option>
+            <option value="cold">Cold places (icy moons, microTech)</option>
+            <option value="hot">Hot places (deserts, hot moons)</option>
+            <option value="cargo">Mining, salvage and hauling</option>
+            <option value="stealth">Stealth (hard to spot)</option>
+            <option value="explore">Exploring (a bit of everything)</option>
+          </select>
+        </label>
+        <label>Weight
+          <select id="ab-weight">
+            <option value="">Best for the job</option>
+            <option value="Light">Light</option>
+            <option value="Medium">Medium</option>
+            <option value="Heavy">Heavy</option>
+          </select>
+        </label>
+        <label>Budget (aUEC, whole kit)
+          <input id="ab-budget" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="no limit">
+        </label>
         <label>Buy in
           <select id="kit-system"><option value="">All systems</option><option>Stanton</option><option>Pyro</option><option>Nyx</option></select>
         </label>
-        <label class="check"><input id="kit-sold" type="checkbox" checked> Suggest pieces sold in shops only</label>
-        <button id="kit-clear" type="button">Clear kit</button>
+        <label class="check"><input id="ab-one" type="checkbox"> Everything from one shop</label>
+        <button id="ab-go" type="button" class="primary">Build my armour</button>
       </div>
       <div id="kit-body"></div>
+      <details class="kit-manual">
+        <summary>Change a piece yourself</summary>
+        <div class="form kit-form">
+          <label>Helmet<input id="kit-helmet" list="kit-list-helmet" type="search" autocomplete="off" placeholder="any helmet…"><datalist id="kit-list-helmet"></datalist></label>
+          <label>Core (torso)<input id="kit-core" list="kit-list-core" type="search" autocomplete="off" placeholder="any core…"><datalist id="kit-list-core"></datalist></label>
+          <label>Arms<input id="kit-arms" list="kit-list-arms" type="search" autocomplete="off" placeholder="any arms…"><datalist id="kit-list-arms"></datalist></label>
+          <label>Legs<input id="kit-legs" list="kit-list-legs" type="search" autocomplete="off" placeholder="any legs…"><datalist id="kit-list-legs"></datalist></label>
+          <label>Backpack<input id="kit-backpack" list="kit-list-backpack" type="search" autocomplete="off" placeholder="any backpack…"><datalist id="kit-list-backpack"></datalist></label>
+          <label>Undersuit<input id="kit-undersuit" list="kit-list-undersuit" type="search" autocomplete="off" placeholder="any undersuit…"><datalist id="kit-list-undersuit"></datalist></label>
+          <label class="check"><input id="kit-sold" type="checkbox" checked> Suggest pieces sold in shops only</label>
+          <button id="kit-clear" type="button">Clear kit</button>
+        </div>
+      </details>
     </section>
 
     <section id="tab-ar-guide" class="panel guide">
@@ -1124,14 +1153,14 @@
     <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
   </footer>
 
-  <script src="i18n.js?v=10"></script>
+  <script src="i18n.js?v=11"></script>
   <script src="shape.js?v=19"></script>
   <script src="app.js?v=29"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
   <script src="finder.js?v=2"></script>
-  <script src="armor.js?v=3"></script>
+  <script src="armor.js?v=4"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=1"></script>
   <script src="mining.js?v=1"></script>
