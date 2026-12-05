@@ -1685,6 +1685,10 @@ const STRINGS = [
   ['Choose what the armour is for and your budget, then press "Build my armour".', 'Choisissez à quoi sert l’armure et votre budget, puis appuyez sur « Créer mon armure ».', 'Wähle, wofür die Rüstung ist, und dein Budget, dann drücke „Meine Rüstung zusammenstellen“.', 'Elige para qué es la armadura y tu presupuesto, y pulsa «Crear mi armadura».'],
 
   // Armor: sets
+  ['‹ Previous', '‹ Précédente', '‹ Zurück', '‹ Anterior'],
+  ['Next ›', 'Suivante ›', 'Weiter ›', 'Siguiente ›'],
+  ['showing {n}–{n2}', 'affichées {n}–{n2}', 'angezeigt {n}–{n2}', 'mostrando {n}–{n2}'],
+  ['Pages', 'Pages', 'Seiten', 'Páginas'],
   ["Include armour you can't buy (loot, rewards, events)", 'Inclure les armures non achetables (butin, récompenses, événements)', 'Nicht kaufbare Rüstungen einbeziehen (Beute, Belohnungen, Events)', 'Incluir armaduras que no se pueden comprar (botín, recompensas, eventos)'],
   ['Or choose an armour set', 'Ou choisissez un ensemble d’armure', 'Oder wähle ein Rüstungsset', 'O elige un conjunto de armadura'],
   ['Sets that fit your choices above, best for the job first. A set keeps its own pieces (with a matching helmet when it has none) and adds the best undersuit, and a backpack, for the job.',

@@ -4,7 +4,7 @@
 
 const ARMOR_PREFS_KEY = 'sc-companion-armor';
 const KIT_KEY = 'sc-companion-kit';
-const AR_SHOWN = 150;
+const AR_SHOWN = 100; // pieces per page
 const AR_SLOTS = { helmet: 'Helmet', core: 'Core (torso)', arms: 'Arms', legs: 'Legs', backpack: 'Backpack', undersuit: 'Undersuit' };
 const AR_CLASSES = ['Light', 'Medium', 'Heavy', 'Super heavy', 'Flight'];
 const DAMAGE = { ph: 'Physical (bullets)', en: 'Energy (lasers)', di: 'Distortion', th: 'Thermal', bi: 'Biochemical', st: 'Stun', im: 'Impact (falls, crashes)' };
@@ -14,6 +14,7 @@ let arLoading = null;
 let arError = null;
 let arOpen = null;   // name|slot of the expanded piece
 let arSort = null;   // { key, dir }
+let arPage = 0;      // page of the list, from 0
 let arStats = null;  // per slot: sorted values, to say how a piece compares
 
 const arPrefs = (() => { try { return JSON.parse(localStorage.getItem(ARMOR_PREFS_KEY)) || {}; } catch { return {}; } })();
@@ -166,6 +167,22 @@ function armorList() {
   });
 }
 
+// Page buttons: previous, the first and last pages, the pages around this one, next.
+function arPager(pages) {
+  if (pages < 2) return '';
+  const nums = [...new Set([0, pages - 1, arPage - 2, arPage - 1, arPage, arPage + 1, arPage + 2])].filter((p) => p >= 0 && p < pages).sort((a, b) => a - b);
+  const out = [];
+  nums.forEach((p, i) => {
+    if (i && p - nums[i - 1] > 1) out.push('<span class="muted">…</span>');
+    out.push(`<button type="button" data-page="${p}"${p === arPage ? ' class="active" aria-current="page"' : ''}>${p + 1}</button>`);
+  });
+  return `<nav class="pager" aria-label="Pages">
+    <button type="button" data-page="${arPage - 1}"${arPage === 0 ? ' disabled' : ''}>‹ Previous</button>
+    ${out.join('')}
+    <button type="button" data-page="${arPage + 1}"${arPage >= pages - 1 ? ' disabled' : ''}>Next ›</button>
+  </nav>`;
+}
+
 function renderArmor() {
   const body = $('ar-table');
   if (!arData) {
@@ -185,8 +202,13 @@ function renderArmor() {
       return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir || a.a.n.localeCompare(b.a.n);
     });
   }
-  $('ar-summary').innerHTML = `${fmt(list.length)} piece${list.length === 1 ? '' : 's'}${list.length > AR_SHOWN ? ` · showing the first ${AR_SHOWN}, search or filter to narrow it down` : ''} · stats from the game files, shop prices from UEX · updated ${ago((arData.pricesAt || arData.fetchedAt) / 1000)}`;
+  const pages = Math.max(1, Math.ceil(list.length / AR_SHOWN));
+  arPage = Math.min(arPage, pages - 1);
+  const from = arPage * AR_SHOWN;
+  $('ar-pager-top').innerHTML = $('ar-pager').innerHTML = arPager(pages);
+  $('ar-summary').innerHTML = `${fmt(list.length)} piece${list.length === 1 ? '' : 's'}${pages > 1 ? ` · showing ${fmt(from + 1)}–${fmt(Math.min(list.length, from + AR_SHOWN))}` : ''} · stats from the game files, shop prices from UEX · updated ${ago((arData.pricesAt || arData.fetchedAt) / 1000)}`;
   if (!list.length) {
+    $('ar-pager-top').innerHTML = $('ar-pager').innerHTML = '';
     body.innerHTML = '<tr><td class="empty">No armor matches. Try fewer words, another filter, or untick "Sold in shops only".</td></tr>';
     return;
   }
@@ -194,7 +216,7 @@ function renderArmor() {
   const COLS = AR_COLUMNS.length + 1;
   body.innerHTML = `
     <thead><tr>${AR_COLUMNS.map((c) => `<th class="sortable${c.num ? ' num' : ''}${arSort?.key === c.key ? ' sorted' : ''}" data-sort="${c.key}"${c.title ? ` title="${c.title}"` : ''}>${c.label}${arrow(c.key)}</th>`).join('')}<th>Where</th></tr></thead>
-    <tbody>${list.slice(0, AR_SHOWN).map(({ a, buy, sell }) => {
+    <tbody>${list.slice(from, from + AR_SHOWN).map(({ a, buy, sell }) => {
       const open = arOpen === a.key;
       const best = buy[0];
       const shop = best && arShop(best[0]);
@@ -697,6 +719,7 @@ $('ar-table').addEventListener('click', (e) => {
     if (arSort?.key !== key) arSort = { key, dir: first };
     else if (arSort.dir === first) arSort = { key, dir: first === 'desc' ? 'asc' : 'desc' };
     else arSort = null;
+    arPage = 0;
     return renderArmor();
   }
   const tr = e.target.closest('tr[data-armor]');
@@ -706,10 +729,19 @@ $('ar-table').addEventListener('click', (e) => {
   }
 });
 
+['ar-pager-top', 'ar-pager'].forEach((id) => $(id).addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-page]');
+  if (!b || b.disabled || !arData) return;
+  arPage = Number(b.dataset.page);
+  arOpen = null;
+  renderArmor();
+  $('ar-pager-top').scrollIntoView({ block: 'start' });
+}));
+
 let arTyping = null;
-$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; renderArmor(); saveArmorPrefs(); } }, 150); });
-['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; renderArmor(); saveArmorPrefs(); } }));
-$('ar-sort-by').addEventListener('change', () => { if (arData) { arSort = null; renderArmor(); saveArmorPrefs(); } });
+$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }, 150); });
+['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }));
+$('ar-sort-by').addEventListener('change', () => { if (arData) { arSort = null; arPage = 0; renderArmor(); saveArmorPrefs(); } });
 
 for (const slot of Object.keys(AR_SLOTS)) {
   $(`kit-${slot}`).addEventListener('change', (e) => {
