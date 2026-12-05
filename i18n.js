@@ -1750,8 +1750,11 @@ const STRINGS = [
   ['Build my armour with this set', 'Créer mon armure avec cet ensemble', 'Meine Rüstung mit diesem Set bauen', 'Crear mi armadura con este conjunto'],
   ['Show these pieces in the list', 'Voir ces pièces dans la liste', 'Diese Teile in der Liste zeigen', 'Ver estas piezas en la lista'],
   ['Show the whole set', 'Voir tout l’ensemble', 'Ganzes Set zeigen', 'Ver todo el conjunto'],
-  ['Same name: {0}', 'Même nom : {0}', 'Gleicher Name: {0}', 'Mismo nombre: {0}'],
-  ['Part of the {0} set', 'Fait partie de l’ensemble {0}', 'Teil des Sets {0}', 'Parte del conjunto {0}'],
+  ['Items from the same set ({n})', 'Pièces du même ensemble ({n})', 'Teile aus demselben Set ({n})', 'Piezas del mismo conjunto ({n})'],
+  ['Items from the same set', 'Pièces du même ensemble', 'Teile aus demselben Set', 'Piezas del mismo conjunto'],
+  ["This piece isn't part of a set: no other piece has the same name.", 'Cette pièce ne fait pas partie d’un ensemble : aucune autre pièce ne porte le même nom.', 'Dieses Teil gehört zu keinem Set: kein anderes Teil hat denselben Namen.', 'Esta pieza no forma parte de un conjunto: ninguna otra pieza tiene el mismo nombre.'],
+  ['this piece', 'cette pièce', 'dieses Teil', 'esta pieza'],
+  ['Open this piece', 'Ouvrir cette pièce', 'Dieses Teil öffnen', 'Abrir esta pieza'],
 
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],

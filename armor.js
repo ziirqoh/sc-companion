@@ -415,16 +415,26 @@ function armorSetDetail(x) {
 // In a piece's details: the other pieces of its set.
 function arSetBlock(a) {
   const set = arSetOf(a);
-  if (!set) return '';
+  if (!set) return '<h3>Items from the same set</h3><p class="sub">This piece isn\'t part of a set: no other piece has the same name.</p>';
   const key = esc(set.key);
-  return `<div class="ar-setline">
-    <h3>${set.partial ? `Same name: ${esc(set.name)}` : `Part of the ${esc(set.name)} set`}</h3>
-    <div class="ar-set-pieces">${setPieces(set).map((p) => `<button type="button" class="ar-goto${p === a ? ' on' : ''}" data-set="${key}" data-piece="${esc(p.key)}" title="${esc(p.n)}"${p === a ? ' aria-current="true"' : ''}>${arPic(p, 120, 'ar-thumb')}<span>${AR_SLOTS[p.p]}</span></button>`).join('')}</div>
+  const sys = $('ar-system').value;
+  const pieces = setPieces(set);
+  const total = pieces.reduce((s, p) => s + (arBuy(p, sys)[0]?.[1] || 0), 0);
+  return `<h3>Items from the same set (${pieces.length}) <span class="sub">· ${esc(set.name)}</span></h3>
+    <table class="inner ar-set-table"><thead><tr><th>Piece</th><th class="num">Protection</th><th class="num">Cheapest</th></tr></thead>
+    <tbody>${pieces.map((p) => {
+      const best = arBuy(p, sys)[0];
+      const me = p === a;
+      return `<tr class="${me ? 'top' : 'ar-goto clickable'}" data-set="${key}" data-piece="${esc(p.key)}"${me ? ' aria-current="true"' : ' title="Open this piece"'}>
+        <td><div class="ar-name">${arPic(p, 120, 'ar-thumb')}<div><div class="loc">${esc(p.n)}</div><div class="sub">${AR_SLOTS[p.p]}${me ? ' · this piece' : ''}</div></div></div></td>
+        <td class="num">${p.r?.ph != null ? `${p.r.ph}%` : '—'}</td>
+        <td class="num">${best ? fmt(best[1]) : '<span class="muted">not sold</span>'}</td></tr>`;
+    }).join('')}
+    ${total ? `<tr><td><b>Whole set</b></td><td></td><td class="num"><b>${fmt(total)}</b></td></tr>` : ''}</tbody></table>
     <div class="lo-actions">
       ${arSetOnly === set.key ? '' : `<button type="button" class="ar-show-set" data-set="${key}">Show the whole set</button>`}
       ${set.partial ? '' : `<button type="button" class="primary ar-build-set" data-set="${key}">Build my armour with this set</button>`}
-    </div>
-  </div>`;
+    </div>`;
 }
 
 // Opens "Build my armour" with this set (including armour you can't buy, or other systems, if the set needs it).
@@ -489,10 +499,9 @@ function armorDetail(a, buy, sell) {
     <div><h3>Damage taken</h3>${res}</div>
     <div><h3>Stats</h3><dl class="ar-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
   </div>
-  ${arSetBlock(a)}
   <div class="explorer">
     <div><h3>Where to buy (${buy.length}) <span class="sub">· aUEC</span></h3>${arShopTable(buy, 'Price')}</div>
-    <div><h3>Shops that buy it from you (${sell.length})</h3>${arShopTable(sell, 'Pays')}</div>
+    <div>${arSetBlock(a)}</div>
   </div></div>`;
 }
 
