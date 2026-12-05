@@ -25,6 +25,7 @@ function saveArmorPrefs() {
   for (const id of AR_FILTERS) p[id] = $(id).value;
   p['ar-sold'] = $('ar-sold').checked;
   p['ab-one'] = $('ab-one').checked;
+  p['ab-loot'] = $('ab-loot').checked;
   try { localStorage.setItem(ARMOR_PREFS_KEY, JSON.stringify(p)); } catch {}
 }
 const saveKit = () => { try { localStorage.setItem(KIT_KEY, JSON.stringify(kit)); } catch {} };
@@ -273,7 +274,7 @@ function armorDetail(a, buy, sell) {
 function fillKitLists() {
   for (const slot of Object.keys(AR_SLOTS)) {
     const dl = $(`kit-list-${slot}`);
-    const names = arData.armor.filter((a) => a.p === slot && (!$('kit-sold').checked || a.b?.length)).map((a) => a.n);
+    const names = arData.armor.filter((a) => a.p === slot && ($('ab-loot').checked || a.b?.length)).map((a) => a.n);
     dl.innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
     $(`kit-${slot}`).value = kit[slot] || '';
   }
@@ -305,7 +306,7 @@ function renderKit() {
     return `<tr><td>${AR_SLOTS[slot]}</td><td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${esc(a.n)}</div><div class="sub">${esc([a.w, a.mk].filter(Boolean).join(' · '))}</div>${why ? `<div class="sub good">${why}</div>` : ''}</div></div></td>
       <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td><td class="num">${a.r?.en != null ? `${a.r.en}%` : '—'}</td>
       <td class="num">${tempText(a.t)}</td><td class="num">${a.cap ? arStorage(a.cap) : '—'}</td>
-      <td class="num">${best ? `${fmt(best[1])}<div class="sub">${esc(shop.n)}</div>` : `<span class="muted">not sold${sys ? ` in ${esc(sys)}` : ''}</span>`}</td></tr>`;
+      <td class="num">${best ? `${fmt(best[1])}<div class="sub">${esc(shop.n)}</div>` : `<span class="muted">${a.b?.length ? `not sold${sys ? ` in ${esc(sys)}` : ''}` : a.loot ? 'Loot or reward' : 'Not sold in shops'}</span>`}</td></tr>`;
   }).join('');
 
   const total = chosen.reduce((s, { a }) => s + (kitBuy(a)[0]?.[1] || 0), 0);
@@ -354,12 +355,13 @@ function renderKit() {
 
   const auto = kit._auto;
   const banner = auto && !auto.none ? `<div class="ab-banner${auto.fits ? '' : ' over'}">
-      <b>${esc(AB_GOALS[auto.goal]?.label || '')}</b>
+      <b>${auto.set ? esc(auto.set) : ''}${auto.set ? ' · ' : ''}${esc(AB_GOALS[auto.goal]?.label || '')}</b>
       <span>${auto.fits ? (auto.budget ? `Built for ${fmt(auto.total)} aUEC, within your ${fmt(auto.budget)} aUEC budget.` : `Built for ${fmt(auto.total)} aUEC.`) : `Nothing fits ${fmt(auto.budget)} aUEC: this is the cheapest kit, ${fmt(auto.total)} aUEC.`}</span>
       ${kit._shop ? `<span>Everything from <b>${esc(arShop(kit._shop).n)}</b> (${esc(arShop(kit._shop).at)}).</span>` : ''}
     </div>` : '';
   out.innerHTML = `
     ${banner}
+    <div class="ab-pics">${chosen.map(({ slot, a }) => `<figure>${arImg(a, 320) ? `<img src="${esc(arImg(a, 320))}" alt="" loading="lazy" onerror="this.remove()">` : '<div class="ar-nopic"></div>'}<figcaption><b>${AR_SLOTS[slot]}</b><span>${esc(a.n)}</span></figcaption></figure>`).join('')}</div>
     <div class="summary">
       <div class="card"><div class="label">${kit._shop ? 'Total' : 'Cheapest total'}</div><div class="value">${fmt(total)} <span class="sub">aUEC</span></div><div class="sub">${kit._shop ? `${chosen.length} pieces at one shop` : `${chosen.length} piece${chosen.length > 1 ? 's' : ''}, each at its cheapest shop`}</div></div>
       <div class="card"><div class="label">Storage</div><div class="value">${arStorage(cap)}</div><div class="sub">${magsTotal} spare magazines · ${thr} grenades</div></div>
@@ -413,7 +415,7 @@ function abBuild(goal, weightPick, budget, priceOf) {
       if (a.p !== slot) return false;
       if (AB_ARMOR_SLOTS.includes(slot) && weightPick && (a.w === 'Super heavy' ? 'Heavy' : a.w) !== weightPick && !(slot === 'helmet' && a.w === 'Flight' && weightPick === 'Light')) return false;
       return priceOf(a) != null;
-    }).map((a) => ({ a, p: priceOf(a), s: abScore(a, goal) * (goal.slots?.[slot] ?? AB_SLOT_WEIGHT[slot]) }));
+    }).map((a) => ({ a, p: priceOf(a), s: abScoreOf(a, goal) * (goal.slots?.[slot] ?? AB_SLOT_WEIGHT[slot]) - (a.b?.length ? 0 : 0.15) }));
     // The backpack can be left out.
     if (slot === 'backpack') cands[slot].push({ a: null, p: 0, s: 0 });
   }
@@ -452,6 +454,24 @@ function abBuild(goal, weightPick, budget, priceOf) {
     if (!swap) break;
     pick[swap.slot] = swap.c;
   }
+  // Trading down can overshoot: spend what's left on the upgrades that add the most.
+  guard = 0;
+  while (budget && total() <= budget && guard++ < 400) {
+    const left = budget - total();
+    let up = null;
+    for (const slot of Object.keys(pick)) {
+      const cur = pick[slot];
+      for (const c of cands[slot]) {
+        if (c.s <= cur.s + 1e-9 || c.p - cur.p > left) continue;
+        if (slot === 'backpack' && c.a && !abFits(c.a, pick.core.a)) continue;
+        if (slot === 'core' && pick.backpack?.a && !abFits(pick.backpack.a, c.a)) continue;
+        const gain = c.s - cur.s;
+        if (!up || gain > up.gain || (gain === up.gain && c.p < up.c.p)) up = { slot, c, gain };
+      }
+    }
+    if (!up) break;
+    pick[up.slot] = up.c;
+  }
   const sum = total();
   return { pick, total: sum, score: Object.values(pick).reduce((s, c) => s + (c?.s || 0), 0), fits: !budget || sum <= budget };
 }
@@ -462,19 +482,20 @@ function autoBuild() {
   const weightPick = $('ab-weight').value;
   const budget = num($('ab-budget'));
   const sys = $('kit-system').value;
+  const loot = $('ab-loot').checked;
   let result = null;
   if ($('ab-one').checked) {
     // Try every shop on its own and keep the best kit that fits.
     const shops = new Set();
     for (const a of arData.armor) for (const [tid] of arBuy(a, sys)) shops.add(tid);
     for (const tid of shops) {
-      const r = abBuild(goal, weightPick, budget, (a) => (a.b || []).find((x) => x[0] === tid)?.[1] ?? null);
+      const r = abBuild(goal, weightPick, budget, (a) => (a.b || []).find((x) => x[0] === tid)?.[1] ?? (loot && !a.b?.length ? 0 : null));
       if (!r) continue;
       r.shop = tid;
       if (!result || (r.fits && !result.fits) || (r.fits === result.fits && (r.fits ? r.score > result.score : r.total < result.total))) result = r;
     }
   } else {
-    result = abBuild(goal, weightPick, budget, (a) => arBuy(a, sys)[0]?.[1] ?? null);
+    result = abBuild(goal, weightPick, budget, abPriceFn(sys, loot));
   }
   if (!result) {
     kit = { _auto: { none: true } };
@@ -496,8 +517,158 @@ function abWhy(a) {
   return (re && pros.find((p) => re.test(p))) || pros[0] || '';
 }
 
+// ---------- Armour sets: pick a whole set by its picture ----------
+
+let arSets = null;      // [{ key, name, pieces: { core, arms, legs, helmet?, backpack? }, w, mk }]
+let abSetsShown = 24;
+const abScoreCache = new Map();
+Object.entries(AB_GOALS).forEach(([k, g]) => { g.id = k; });
+const abScoreOf = (a, goal) => {
+  const k = `${goal.id}|${a.key}`;
+  if (!abScoreCache.has(k)) abScoreCache.set(k, abScore(a, goal));
+  return abScoreCache.get(k);
+};
+
+// Price of a piece where you can buy it; 0 for armour you can't buy when those are included; null when it's not available.
+const abPriceFn = (sys, loot) => (a) => arBuy(a, sys)[0]?.[1] ?? (loot && !a.b?.length ? 0 : null);
+
+// Pieces with the same name apart from the slot ("ADP Core Aqua", "ADP Arms Aqua", "ADP Legs Aqua") make a set.
+function buildSets() {
+  const groups = new Map();
+  for (const a of arData.armor) {
+    if (a.p === 'undersuit') continue; // an undersuit goes under any set
+    const k = abSetKey(a);
+    if (!groups.has(k)) groups.set(k, {});
+    const g = groups.get(k);
+    if (!g[a.p]) g[a.p] = a;
+  }
+  arSets = [];
+  for (const [key, g] of groups) {
+    if (!g.core || !g.arms || !g.legs) continue;
+    const name = g.core.n.replace(/\s*\bCore\b\s*/i, ' ').replace(/\s+/g, ' ').trim();
+    arSets.push({ key, name, pieces: g, w: g.core.w, mk: g.core.mk });
+  }
+}
+
+// The set's own helmet, or the helmet that goes best with it: same maker, weight, name and colour.
+function setHelmet(set, helmets) {
+  if (set.pieces.helmet) return set.pieces.helmet;
+  const words = set.name.toLowerCase().split(' ');
+  const family = words[0];
+  const colour = words.slice(1).join(' ');
+  let top = null;
+  for (const h of helmets) {
+    const n = h.a.n.toLowerCase();
+    const s = h.s + (h.a.mk && h.a.mk === set.mk ? 0.3 : 0) + (h.a.w === set.w ? 0.2 : 0)
+      + (n.startsWith(family) ? 0.4 : 0) + (colour && n.includes(colour) ? 0.3 : 0);
+    if (!top || s > top.s) top = { a: h.a, s };
+  }
+  return top?.a || null;
+}
+
+function setChoices() {
+  const goal = AB_GOALS[$('ab-for').value] || AB_GOALS.combat;
+  const sys = $('kit-system').value;
+  const loot = $('ab-loot').checked;
+  const price = abPriceFn(sys, loot);
+  const helmets = arData.armor.filter((a) => a.p === 'helmet' && price(a) != null).map((a) => ({ a, s: abScoreOf(a, goal) }));
+  return { goal, sys, loot, price, helmets, weightPick: $('ab-weight').value, budget: num($('ab-budget')) };
+}
+
+function setOption(set, ch) {
+  const main = ['core', 'arms', 'legs'].map((s) => set.pieces[s]);
+  if (main.some((a) => ch.price(a) == null)) return null;
+  const helm = setHelmet(set, ch.helmets);
+  const all = [helm, ...main].filter(Boolean);
+  const cost = all.reduce((s, a) => s + (arBuy(a, ch.sys)[0]?.[1] || 0), 0);
+  const unsold = all.filter((a) => !arBuy(a, ch.sys).length).length;
+  const temps = all.map((a) => a.t).filter(Boolean);
+  return {
+    set, helm, all, cost, unsold,
+    score: all.reduce((s, a) => s + abScoreOf(a, ch.goal), 0) / all.length - unsold * 0.05,
+    t: temps.length ? [Math.max(...temps.map((t) => t[0])), Math.min(...temps.map((t) => t[1]))] : null,
+  };
+}
+
+function renderSets() {
+  const box = $('ab-sets');
+  if (!arData) { box.innerHTML = ''; return; }
+  if (!arSets) buildSets();
+  const ch = setChoices();
+  const words = $('ab-set-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = arSets.filter((set) => {
+    if (ch.weightPick && (set.w === 'Super heavy' ? 'Heavy' : set.w) !== ch.weightPick) return false;
+    const hay = `${set.name} ${set.mk || ''} ${set.w || ''}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  }).map((set) => setOption(set, ch)).filter(Boolean)
+    .sort((x, y) => y.score - x.score || x.cost - y.cost);
+  $('ab-sets-summary').textContent = `${fmt(list.length)} set${list.length === 1 ? '' : 's'}`;
+  if (!list.length) {
+    box.innerHTML = '<p class="empty">No set fits these choices. Try another weight or tick "Include armour you can\'t buy".</p>';
+    return;
+  }
+  box.innerHTML = `<div class="ab-set-grid">${list.slice(0, abSetsShown).map((o) => {
+    const s = o.set;
+    const pic = arImg(s.pieces.core, 320) || arImg(s.pieces.arms, 320);
+    const over = ch.budget && o.cost > ch.budget;
+    return `<div class="ab-set">
+      ${pic ? `<img class="ab-set-pic" src="${esc(pic)}" alt="${esc(s.name)}" loading="lazy" onerror="this.remove()">` : '<div class="ab-set-pic ar-nopic"></div>'}
+      <div class="ab-set-body">
+        <h4>${esc(s.name)}</h4>
+        <div class="sub">${esc([s.w, s.mk].filter(Boolean).join(' · '))}</div>
+        <div class="ab-set-pieces">${o.all.map((a) => arPic(a, 120, 'ar-thumb')).join('')}</div>
+        <div class="ab-set-stats">
+          ${s.pieces.core.r?.ph != null ? `<span>${s.pieces.core.r.ph}% less from bullets</span>` : ''}
+          ${o.t ? `<span>${o.t[0]} to ${o.t[1]} °C</span>` : ''}
+        </div>
+        <div class="ab-set-price">${o.cost ? `<b>${fmt(o.cost)} aUEC</b>` : ''}
+          ${o.unsold ? `<span class="badge warn">${o.unsold === o.all.length ? 'Not sold: loot or reward' : `${o.unsold} not sold`}</span>` : ''}
+          ${over ? '<span class="badge bad">Over budget</span>' : ''}</div>
+        <button type="button" class="ab-use" data-set="${esc(s.key)}">Use this set</button>
+      </div>
+    </div>`;
+  }).join('')}</div>
+  ${list.length > abSetsShown ? `<div class="form" style="margin-top:12px"><button id="ab-sets-more" type="button">Show more sets (${list.length - abSetsShown} left)</button></div>` : ''}`;
+}
+
+// A set's pieces, plus the best undersuit (and a backpack) for the job with what's left of the budget.
+function useSet(key) {
+  const set = arSets.find((s) => s.key === key);
+  if (!set) return;
+  const ch = setChoices();
+  const o = setOption(set, ch);
+  if (!o) return;
+  kit = { _auto: { goal: ch.goal.id, set: set.name, budget: ch.budget } };
+  for (const a of o.all) kit[a.p] = a.n;
+  let left = ch.budget ? ch.budget - o.cost : Infinity;
+  const pickBest = (slot, ok = () => true) => {
+    let top = null;
+    for (const a of arData.armor) {
+      if (a.p !== slot || !ok(a)) continue;
+      const p = ch.price(a);
+      if (p == null || p > left) continue;
+      const s = abScoreOf(a, ch.goal) - (a.b?.length ? 0 : 0.15);
+      if (!top || s > top.s || (s === top.s && p < top.p)) top = { a, s, p };
+    }
+    return top;
+  };
+  const under = pickBest('undersuit');
+  if (under) { kit.undersuit = under.a.n; left -= under.p; }
+  const own = set.pieces.backpack;
+  const pack = own && abFits(own, set.pieces.core) && ch.price(own) != null && ch.price(own) <= left
+    ? { a: own, p: ch.price(own) } : pickBest('backpack', (a) => abFits(a, set.pieces.core));
+  if (pack) kit.backpack = pack.a.n;
+  const total = Object.keys(AR_SLOTS).reduce((s, slot) => s + (kit[slot] ? arBuy(arData.byKey.get(`${slot}|${kit[slot]}`), ch.sys)[0]?.[1] || 0 : 0), 0);
+  kit._auto.total = total;
+  kit._auto.fits = !ch.budget || total <= ch.budget;
+  saveKit();
+  fillKitLists();
+  renderKit();
+  $('kit-body').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderArmorPage() {
-  if (location.hash.startsWith('#/armor/kit')) renderKit();
+  if (location.hash.startsWith('#/armor/kit')) { renderKit(); renderSets(); }
   else renderArmor();
 }
 
@@ -550,8 +721,17 @@ for (const slot of Object.keys(AR_SLOTS)) {
     renderKit();
   });
 }
-$('kit-sold').addEventListener('change', () => { if (arData) fillKitLists(); });
 $('kit-system').addEventListener('change', () => { if (arData) { saveArmorPrefs(); if (kit._auto) autoBuild(); else renderKit(); } });
+$('ab-sets').addEventListener('click', (e) => {
+  const use = e.target.closest('.ab-use');
+  if (use) { saveArmorPrefs(); useSet(use.dataset.set); return; }
+  if (e.target.closest('#ab-sets-more')) { abSetsShown += 24; renderSets(); }
+});
+let abTyping = null;
+$('ab-set-search').addEventListener('input', () => { clearTimeout(abTyping); abTyping = setTimeout(() => { abSetsShown = 24; renderSets(); }, 150); });
+$('ab-budget').addEventListener('input', () => { clearTimeout(abTyping); abTyping = setTimeout(() => { if (arData) renderSets(); }, 300); });
+['ab-for', 'ab-weight', 'kit-system', 'ab-loot'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { abSetsShown = 24; renderSets(); } }));
+$('ab-loot').addEventListener('change', () => { saveArmorPrefs(); if (arData) { fillKitLists(); if (kit._auto && !kit._auto.set) autoBuild(); } });
 $('ab-go').addEventListener('click', () => { saveArmorPrefs(); autoBuild(); });
 ['ab-for', 'ab-weight', 'ab-one'].forEach((id) => $(id).addEventListener('change', () => { saveArmorPrefs(); if (arData && kit._auto) autoBuild(); }));
 $('ab-budget').addEventListener('keydown', (e) => { if (e.key === 'Enter') { saveArmorPrefs(); autoBuild(); } });

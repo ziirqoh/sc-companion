@@ -544,3 +544,20 @@ details.duel .card { flex: 1 1 240px; }
 .kit-manual .form { margin-top: 10px; }
 button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
 button.primary:hover { filter: brightness(1.08); }
+.ab-sets-wrap { margin-top: 22px; }
+.ab-sets-wrap h3 { font-size: 16px; margin: 0 0 4px; }
+.ab-set-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.ab-set { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ab-set-pic { width: 100%; height: 240px; object-fit: contain; background: var(--panel-2); display: block; }
+.ab-set-body { display: flex; flex-direction: column; gap: 6px; padding: 12px; flex: 1; }
+.ab-set-body h4 { margin: 0; font-size: 15px; }
+.ab-set-pieces { display: flex; gap: 6px; }
+.ab-set-pieces .ar-thumb { width: 36px; height: 46px; }
+.ab-set-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+.ab-set-price { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; }
+.ab-set .ab-use { margin-top: 6px; }
+.ab-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.ab-pics figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ab-pics img, .ab-pics .ar-nopic { width: 100%; height: 150px; object-fit: contain; background: var(--panel-2); display: block; }
+.ab-pics figcaption { padding: 6px 8px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.ab-pics figcaption span { color: var(--muted); }

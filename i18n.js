@@ -1684,6 +1684,25 @@ const STRINGS = [
   ['No kit found with these choices. Try another weight, another star system, or untick "Everything from one shop".', 'Aucune tenue trouvée avec ces choix. Essayez un autre poids, un autre système, ou décochez « Tout dans une seule boutique ».', 'Keine Ausrüstung mit dieser Auswahl gefunden. Versuche ein anderes Gewicht, ein anderes System oder entferne den Haken bei „Alles aus einem Shop“.', 'No se encontró equipo con estas opciones. Prueba otro peso, otro sistema o desmarca «Todo en una sola tienda».'],
   ['Choose what the armour is for and your budget, then press "Build my armour".', 'Choisissez à quoi sert l’armure et votre budget, puis appuyez sur « Créer mon armure ».', 'Wähle, wofür die Rüstung ist, und dein Budget, dann drücke „Meine Rüstung zusammenstellen“.', 'Elige para qué es la armadura y tu presupuesto, y pulsa «Crear mi armadura».'],
 
+  // Armor: sets
+  ["Include armour you can't buy (loot, rewards, events)", 'Inclure les armures non achetables (butin, récompenses, événements)', 'Nicht kaufbare Rüstungen einbeziehen (Beute, Belohnungen, Events)', 'Incluir armaduras que no se pueden comprar (botín, recompensas, eventos)'],
+  ['Or choose an armour set', 'Ou choisissez un ensemble d’armure', 'Oder wähle ein Rüstungsset', 'O elige un conjunto de armadura'],
+  ['Sets that fit your choices above, best for the job first. A set keeps its own pieces (with a matching helmet when it has none) and adds the best undersuit, and a backpack, for the job.',
+    'Les ensembles qui correspondent à vos choix ci-dessus, les mieux adaptés d’abord. Un ensemble garde ses propres pièces (avec un casque assorti s’il n’en a pas) et ajoute la meilleure sous-combinaison, et un sac à dos, pour l’activité.',
+    'Sets, die zu deiner Auswahl oben passen, die besten zuerst. Ein Set behält seine eigenen Teile (mit passendem Helm, wenn es keinen hat) und bekommt den besten Unteranzug und einen Rucksack für die Aufgabe.',
+    'Conjuntos que encajan con tus opciones de arriba, los mejores primero. Un conjunto mantiene sus piezas (con un casco a juego si no tiene) y añade el mejor traje interior, y una mochila, para la tarea.'],
+  ['Search sets', 'Chercher un ensemble', 'Sets suchen', 'Buscar conjuntos'],
+  ['set, maker or colour…', 'ensemble, fabricant ou couleur…', 'Set, Hersteller oder Farbe…', 'conjunto, fabricante o color…'],
+  ['{n} sets', '{n} ensembles', '{n} Sets', '{n} conjuntos'],
+  ['{n} set', '{n} ensemble', '{n} Set', '{n} conjunto'],
+  ["No set fits these choices. Try another weight or tick \"Include armour you can't buy\".", 'Aucun ensemble ne correspond. Essayez un autre poids ou cochez « Inclure les armures non achetables ».', 'Kein Set passt. Versuche ein anderes Gewicht oder setze den Haken bei „Nicht kaufbare Rüstungen einbeziehen“.', 'Ningún conjunto encaja. Prueba otro peso o marca «Incluir armaduras que no se pueden comprar».'],
+  ['Not sold: loot or reward', 'Non vendu : butin ou récompense', 'Nicht verkauft: Beute oder Belohnung', 'No se vende: botín o recompensa'],
+  ['{n} not sold', '{n} non vendue(s)', '{n} nicht verkauft', '{n} no se vende(n)'],
+  ['Use this set', 'Utiliser cet ensemble', 'Dieses Set nehmen', 'Usar este conjunto'],
+  ['Show more sets ({n} left)', 'Voir plus d’ensembles ({n} restants)', 'Mehr Sets zeigen (noch {n})', 'Ver más conjuntos (quedan {n})'],
+  ['Loot or reward', 'Butin ou récompense', 'Beute oder Belohnung', 'Botín o recompensa'],
+  ['Over budget', 'Hors budget', 'Über dem Budget', 'Fuera de presupuesto'],
+
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],
   ['Against', 'Contre', 'Gegen', 'Contra'],

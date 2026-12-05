@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=36">
+  <link rel="stylesheet" href="style.css?v=37">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -892,7 +892,7 @@
             <option value="price">Cheapest</option>
           </select>
         </label>
-        <label class="check"><input id="ar-sold" type="checkbox" checked> Sold in shops only</label>
+        <label class="check"><input id="ar-sold" type="checkbox"> Sold in shops only</label>
       </div>
       <p id="ar-summary" class="sub"></p>
       <div class="table-wrap"><table id="ar-table"></table></div>
@@ -926,9 +926,21 @@
           <select id="kit-system"><option value="">All systems</option><option>Stanton</option><option>Pyro</option><option>Nyx</option></select>
         </label>
         <label class="check"><input id="ab-one" type="checkbox"> Everything from one shop</label>
+        <label class="check"><input id="ab-loot" type="checkbox"> Include armour you can't buy (loot, rewards, events)</label>
         <button id="ab-go" type="button" class="primary">Build my armour</button>
       </div>
       <div id="kit-body"></div>
+      <section class="ab-sets-wrap">
+        <h3>Or choose an armour set</h3>
+        <p class="sub">Sets that fit your choices above, best for the job first. A set keeps its own pieces (with a matching helmet when it has none) and adds the best undersuit, and a backpack, for the job.</p>
+        <div class="form">
+          <label class="wide">Search sets
+            <input id="ab-set-search" type="search" placeholder="set, maker or colour…">
+          </label>
+          <p id="ab-sets-summary" class="sub"></p>
+        </div>
+        <div id="ab-sets"></div>
+      </section>
       <details class="kit-manual">
         <summary>Change a piece yourself</summary>
         <div class="form kit-form">
@@ -938,7 +950,6 @@
           <label>Legs<input id="kit-legs" list="kit-list-legs" type="search" autocomplete="off" placeholder="any legs…"><datalist id="kit-list-legs"></datalist></label>
           <label>Backpack<input id="kit-backpack" list="kit-list-backpack" type="search" autocomplete="off" placeholder="any backpack…"><datalist id="kit-list-backpack"></datalist></label>
           <label>Undersuit<input id="kit-undersuit" list="kit-list-undersuit" type="search" autocomplete="off" placeholder="any undersuit…"><datalist id="kit-list-undersuit"></datalist></label>
-          <label class="check"><input id="kit-sold" type="checkbox" checked> Suggest pieces sold in shops only</label>
           <button id="kit-clear" type="button">Clear kit</button>
         </div>
       </details>
@@ -1153,14 +1164,14 @@
     <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
   </footer>
 
-  <script src="i18n.js?v=11"></script>
+  <script src="i18n.js?v=12"></script>
   <script src="shape.js?v=19"></script>
   <script src="app.js?v=29"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
   <script src="finder.js?v=2"></script>
-  <script src="armor.js?v=4"></script>
+  <script src="armor.js?v=5"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=1"></script>
   <script src="mining.js?v=1"></script>
