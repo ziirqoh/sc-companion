@@ -526,9 +526,9 @@ details.duel .card { flex: 1 1 240px; }
 .kit-form input.invalid { border-color: var(--bad); }
 #kit-body h3 { font-size: 15px; margin: 16px 0 8px; }
 #kit-body .table-wrap { margin-top: 12px; }
-/* Keep the open piece on screen when the table scrolls sideways on a phone. */
-.ar-wrap { position: sticky; left: 12px; max-width: calc(100vw - 72px); white-space: normal; }
-@media (min-width: 1100px) { .ar-wrap { max-width: none; position: static; } }
+/* The open piece is as wide as the visible part of the table (--ar-w, set by armor.js), and stays on screen when the table scrolls sideways. */
+.ar-wrap { position: sticky; left: 28px; width: calc(var(--ar-w, 100vw) - 42px); max-width: calc(100vw - 72px); white-space: normal; }
+.ar-wrap td .loc { white-space: normal; }
 .ar-name { display: flex; align-items: center; gap: 10px; }
 .ar-thumb { width: 44px; height: 58px; flex: none; object-fit: cover; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
 .ar-nopic { display: inline-block; }
@@ -574,9 +574,10 @@ button.primary:hover { filter: brightness(1.08); }
 .sw-dot { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--line-strong); font-size: 11px; font-weight: 700; line-height: 1; }
 .sw-dot.unknown { background: var(--panel-2); color: var(--muted); }
 .sw-dot.on { outline: 3px solid var(--accent); outline-offset: 2px; }
-.view-toggle { display: inline-flex; flex-wrap: wrap; gap: 0; margin: 0 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
-.view-toggle button { border: 0; border-radius: 0; }
+.view-toggle { display: inline-flex; flex-wrap: nowrap; max-width: 100%; gap: 0; margin: 0 0 12px; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+.view-toggle button { border: 0; border-radius: 0; flex: 1 1 auto; white-space: normal; line-height: 1.2; }
 .view-toggle button + button { border-left: 1px solid var(--line-strong); }
 .view-toggle button.active { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .ar-setbar { align-items: center; justify-content: space-between; }
 .ar-set-table tr.top td { font-weight: 600; }
+@media (max-width: 600px) { .ar-set-table th:nth-child(2), .ar-set-table td:nth-child(2) { display: none; } .ar-set-table .ar-thumb { width: 34px; height: 44px; } .ar-set-table .ar-name { gap: 6px; } }

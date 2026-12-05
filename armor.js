@@ -299,7 +299,12 @@ function arPager(pages) {
   </nav>`;
 }
 
+// An open piece is as wide as the part of the table you can see, not the whole (wider) table.
+const arFitDetail = () => { const w = $('ar-table').parentElement; w.style.setProperty('--ar-w', `${w.clientWidth}px`); };
+window.addEventListener('resize', arFitDetail);
+
 function renderArmor() {
+  arFitDetail();
   const body = $('ar-table');
   if (!arData) {
     body.innerHTML = `<tr><td class="empty">${arError ? "Couldn't load the armor list. Try again later." : 'Loading armor…'}</td></tr>`;
