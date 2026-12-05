@@ -292,8 +292,8 @@ function tick() {
   const due = data.fetchedAt + REFRESH_MS;
   const secs = Math.round((due - Date.now()) / 1000);
   $('countdown').textContent = secs > 0
-    ? `· next update in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
-    : '· update due, checking…';
+    ? `Next update in ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+    : 'Update due, checking…';
   if (secs <= 0 && !refreshing && Date.now() - lastCheck > 30_000) {
     lastCheck = Date.now();
     refresh();

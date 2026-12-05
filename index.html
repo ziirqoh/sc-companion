@@ -8,88 +8,154 @@
   <link rel="icon" href="favicon-32.png?v=2" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <link rel="manifest" href="site.webmanifest">
-  <meta name="theme-color" content="#131518">
+  <meta name="theme-color" content="#070b11">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=45">
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=46">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
-  <header>
-    <a class="brand" href="#/">
-      <img class="logo" src="logo.svg?v=2" alt="" width="38" height="38">
-      <div>
-        <h1>SC Companion</h1>
-        <small>Your Star Citizen helper</small>
-      </div>
-    </a>
-    <div class="status">
-      <span id="status-text">Loading…</span>
-      <span id="countdown"></span>
-      <button id="refresh-btn" title="Fetch the latest data now">↻ Refresh</button>
-      <button id="theme-btn" title="Switch between dark and light">☀ Light</button>
-      <select id="lang-select" aria-label="Language">
-        <option value="en">EN · English</option>
-        <option value="fr">FR · Français</option>
-        <option value="de">DE · Deutsch</option>
-        <option value="es">ES · Español</option>
-      </select>
-    </div>
-  </header>
 
-  <nav class="main-nav">
-    <a class="tab" data-page="home" href="#/">Home</a>
-    <a class="tab" data-page="trade" href="#/trade/sell">Trade Companion</a>
-    <a class="tab" data-page="mining" href="#/mining/sell">Mining Companion</a>
-    <a class="tab" data-page="salvage" href="#/salvage/sell">Salvage Companion</a>
-    <a class="tab" data-page="ships" href="#/ships">Ships</a>
-    <a class="tab" data-page="items" href="#/items">Item Finder</a>
-    <a class="tab" data-page="armor" href="#/armor/list">Armor</a>
-    <a class="tab" data-page="tools" href="#/tools/split">Tools <span id="tm-badge" class="nav-badge" title="Timers running"></span></a>
-  </nav>
+  <!-- Line icons, drawn once and used with <svg class="icon"><use href="#i-…"/></svg>. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/></symbol>
+      <symbol id="i-trade" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4"/><path d="M3 8h14"/><path d="M17 12l4 4-4 4"/><path d="M21 16H7"/></symbol>
+      <symbol id="i-mining" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20"/><path d="M12 21L8 9l4-6 4 6z"/></symbol>
+      <symbol id="i-salvage" viewBox="0 0 24 24"><path d="M5 3h5v8a2 2 0 0 0 4 0V3h5v8a7 7 0 0 1-14 0z"/><path d="M5 7.5h5M14 7.5h5"/></symbol>
+      <symbol id="i-ship" viewBox="0 0 24 24"><path d="M12 2c2.6 2.6 3.6 6 3.6 10l3.9 3.2V19l-3.9-1.6-1 2.6H9.4l-1-2.6L4.5 19v-3.8L8.4 12c0-4 1-7.4 3.6-10z"/><circle cx="12" cy="9" r="1.6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 8.2-8 9-4.6-.8-8-4.4-8-9V6z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.6-3.4 8.2-8 9-4.6-.8-8-4.4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+      <symbol id="i-tools" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+      <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+      <symbol id="i-contract" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4"/><path d="M9 10h6M9 14h6M9 18h3"/></symbol>
+      <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.6 18.8A1.5 1.5 0 0 0 5.9 21h12.2a1.5 1.5 0 0 0 1.3-2.2L14 9.5V3"/><path d="M7 15.5h10"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8.5 7.5h7"/></symbol>
+      <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="9" cy="6.5" rx="6" ry="2.5"/><path d="M3 6.5v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/><path d="M9 13v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4c0-1.4-2.7-2.5-6-2.5"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></symbol>
+      <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></symbol>
+      <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18M8 21h8M5 7h14"/><path d="M5 7l-3 7a3 3 0 0 0 6 0z"/><path d="M19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.5 2.5M9.5 2.5h5"/></symbol>
+      <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5.5-6"/></symbol>
+      <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-30 12 12)"/><circle cx="19.2" cy="6.6" r="1.2"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Site menu">
+      <div class="side-top">
+        <a class="brand" href="#/">
+          <img class="logo" src="logo.svg?v=2" alt="" width="40" height="40">
+          <div>
+            <h1>SC Companion</h1>
+            <small>Your Star Citizen helper</small>
+          </div>
+        </a>
+        <button id="menu-close" class="icon-btn side-close" type="button" aria-label="Close the menu"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+
+      <nav class="main-nav">
+        <a class="tab" data-page="home" href="#/"><svg class="icon"><use href="#i-home"/></svg><span>Home</span></a>
+        <p class="nav-group">Economy</p>
+        <a class="tab" data-page="trade" href="#/trade/sell"><svg class="icon"><use href="#i-trade"/></svg><span>Trade Companion</span></a>
+        <a class="tab" data-page="mining" href="#/mining/sell"><svg class="icon"><use href="#i-mining"/></svg><span>Mining Companion</span></a>
+        <a class="tab" data-page="salvage" href="#/salvage/sell"><svg class="icon"><use href="#i-salvage"/></svg><span>Salvage Companion</span></a>
+        <p class="nav-group">Ships &amp; gear</p>
+        <a class="tab" data-page="ships" href="#/ships"><svg class="icon"><use href="#i-ship"/></svg><span>Ships</span></a>
+        <a class="tab" data-page="items" href="#/items"><svg class="icon"><use href="#i-search"/></svg><span>Item Finder</span></a>
+        <a class="tab" data-page="armor" href="#/armor/list"><svg class="icon"><use href="#i-shield"/></svg><span>Armor</span></a>
+        <p class="nav-group">Crew &amp; travel</p>
+        <a class="tab" data-page="tools" href="#/tools/split"><svg class="icon"><use href="#i-tools"/></svg><span>Tools</span> <span id="tm-badge" class="nav-badge" title="Timers running"></span></a>
+      </nav>
+
+      <div class="side-status" aria-live="polite">
+        <div class="live-line"><span class="pulse" aria-hidden="true"></span><span id="status-text">Loading…</span></div>
+        <div id="countdown" class="countdown"></div>
+        <button id="refresh-btn" title="Fetch the latest data now">↻ Refresh</button>
+      </div>
+    </aside>
+    <div id="scrim" class="scrim" hidden></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button id="menu-btn" class="icon-btn menu-btn" type="button" aria-label="Open the menu" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button>
+        <a class="brand topbar-brand" href="#/"><img class="logo" src="logo.svg?v=2" alt="" width="30" height="30"><b>SC Companion</b></a>
+        <div class="jump" role="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="jump-input" type="search" placeholder="Jump to a tool…" aria-label="Jump to a tool" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="jump-list">
+          <kbd class="jump-key" aria-hidden="true">Ctrl K</kbd>
+          <ul id="jump-list" class="jump-list" role="listbox" hidden data-no-i18n></ul>
+        </div>
+        <div class="status">
+          <button id="theme-btn" title="Switch between dark and light">☀ Light</button>
+          <select id="lang-select" aria-label="Language">
+            <option value="en">EN · English</option>
+            <option value="fr">FR · Français</option>
+            <option value="de">DE · Deutsch</option>
+            <option value="es">ES · Español</option>
+          </select>
+        </div>
+      </header>
 
   <main id="content" tabindex="-1">
     <!-- Front page -->
     <div id="page-home" class="page">
       <section class="hero">
-        <h2>Welcome to SC Companion</h2>
-        <p>Tools that help you understand Star Citizen's economy: what to buy, where to sell it, and what every shop has in stock. Prices come from player reports and refresh every 15 minutes.</p>
+        <div class="hero-copy">
+          <p class="kicker"><span class="pulse" aria-hidden="true"></span>Live economy data</p>
+          <h2>Welcome to SC Companion</h2>
+          <p>Tools that help you understand Star Citizen's economy: what to buy, where to sell it, and what every shop has in stock. Prices come from player reports and refresh every 15 minutes.</p>
+          <div class="hero-actions">
+            <a class="button" href="#/trade/routes"><svg class="icon"><use href="#i-route"/></svg>Best Routes</a>
+            <a class="button ghost" href="#/trade/sell"><svg class="icon"><use href="#i-pin"/></svg>Sell Finder</a>
+            <a class="button ghost" href="#/ships"><svg class="icon"><use href="#i-ship"/></svg>Ship Database</a>
+          </div>
+        </div>
         <div id="home-stats" class="stats"></div>
       </section>
 
       <section class="home-section">
         <div class="section-head">
-          <h2>Trade Companion</h2>
-          <a class="button" href="#/trade/sell">Open Trade Companion →</a>
+          <h2><span class="section-icon"><svg class="icon"><use href="#i-trade"/></svg></span>Trade Companion</h2>
+          <a class="more-link" href="#/trade/sell">Open Trade Companion →</a>
         </div>
         <div class="feature-grid">
           <a class="feature" href="#/trade/sell">
-            <div class="feature-icon">⌖</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-pin"/></svg></div>
             <h3>Sell Finder</h3>
             <p>Choose where you are. See what the shop sells, its stock, and the best place to sell each item.</p>
             <div id="home-sell" class="feature-live"></div>
           </a>
           <a class="feature" href="#/trade/routes">
-            <div class="feature-icon">⇄</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-route"/></svg></div>
             <h3>Best Routes</h3>
             <p>Enter how much you want to invest and your cargo space. Get what to buy, where to buy it, and where to sell it.</p>
             <div id="home-routes" class="feature-live"></div>
           </a>
           <a class="feature" href="#/trade/multi">
-            <div class="feature-icon">⇶</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-layers"/></svg></div>
             <h3>Multi-Sell</h3>
             <p>Carrying 2, 3 or 4 different goods? Find the one place that buys them all for the biggest total profit.</p>
           </a>
           <a class="feature" href="#/trade/commodities">
-            <div class="feature-icon">▤</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-list"/></svg></div>
             <h3>Commodity Guide</h3>
             <p>Every tradeable commodity with its risks, cheapest buy, best sell and max margin. Sort by any column.</p>
             <div id="home-commodities" class="feature-live"></div>
           </a>
           <a class="feature" href="#/trade/contracts">
-            <div class="feature-icon">⎘</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-contract"/></svg></div>
             <h3>Hauling Contracts</h3>
             <p>Compare hauling contracts by pay per hour and per SCU, and against a commodity run with the same hold.</p>
           </a>
@@ -98,23 +164,23 @@
 
       <section class="home-section">
         <div class="section-head">
-          <h2>Mining Companion</h2>
-          <a class="button" href="#/mining/sell">Open Mining Companion →</a>
+          <h2><span class="section-icon"><svg class="icon"><use href="#i-mining"/></svg></span>Mining Companion</h2>
+          <a class="more-link" href="#/mining/sell">Open Mining Companion →</a>
         </div>
         <div class="feature-grid">
           <a class="feature" href="#/mining/sell">
-            <div class="feature-icon">◆</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-mining"/></svg></div>
             <h3>Sell Ore</h3>
             <p>Enter the ore and gems you carry. See the best place to sell all of it, and what every ore is worth raw and refined.</p>
             <div id="home-mining" class="feature-live"></div>
           </a>
           <a class="feature" href="#/mining/refine">
-            <div class="feature-icon">⚗</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-flask"/></svg></div>
             <h3>Refinery</h3>
             <p>Find the refinery with the best yield for your ore, and compare the terminal's quotes for every method by profit and profit per hour.</p>
           </a>
           <a class="feature" href="#/mining/guide">
-            <div class="feature-icon">✎</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-book"/></svg></div>
             <h3>Mining Guide</h3>
             <p>Mining by hand, with a ROC or with a ship, step by step, plus lasers, modules and refining.</p>
           </a>
@@ -123,24 +189,24 @@
 
       <section class="home-section">
         <div class="section-head">
-          <h2>Salvage Companion</h2>
-          <a class="button" href="#/salvage/sell">Open Salvage Companion →</a>
+          <h2><span class="section-icon"><svg class="icon"><use href="#i-salvage"/></svg></span>Salvage Companion</h2>
+          <a class="more-link" href="#/salvage/sell">Open Salvage Companion →</a>
         </div>
         <div class="feature-grid">
           <a class="feature" href="#/salvage/sell">
-            <div class="feature-icon">⛁</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-coins"/></svg></div>
             <h3>Sell Salvage</h3>
             <p>Enter how much RMC and Construction Materials you carry. See where to sell them for the most aUEC, all at one stop or material by material.</p>
             <div id="home-salvage-sell" class="feature-live"></div>
           </a>
           <a class="feature" href="#/salvage/ships">
-            <div class="feature-icon">✈</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-ship"/></svg></div>
             <h3>Salvage Ships</h3>
             <p>Every salvage ship, from the Salvation to the Reclaimer: capacity, crew, what it can break apart, and a step-by-step guide to using it.</p>
             <div id="home-salvage-ships" class="feature-live"></div>
           </a>
           <a class="feature" href="#/salvage/guide">
-            <div class="feature-icon">✎</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-book"/></svg></div>
             <h3>Salvage Guide</h3>
             <p>How salvage works, how to take and finish salvage contracts, what's legal, and how to turn wrecks into aUEC.</p>
             <div class="feature-live"><span class="label">Start here if you've never salvaged.</span></div>
@@ -150,27 +216,27 @@
 
       <section class="home-section">
         <div class="section-head">
-          <h2>Ship Database</h2>
-          <a class="button" href="#/ships">Open Ship Database →</a>
+          <h2><span class="section-icon"><svg class="icon"><use href="#i-ship"/></svg></span>Ship Database</h2>
+          <a class="more-link" href="#/ships">Open Ship Database →</a>
         </div>
         <div class="feature-grid">
           <a class="feature" href="#/ships">
-            <div class="feature-icon">⛭</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-database"/></svg></div>
             <h3>Every ship, every stat</h3>
             <p>Look up any ship or vehicle: cargo and largest box size, speeds, weapons, missiles, components, shields, quantum drive, and where to buy or rent it in game.</p>
           </a>
           <a class="feature" href="#/ships/loadout">
-            <div class="feature-icon">⚙</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-sliders"/></svg></div>
             <h3>Loadout Builder</h3>
             <p>Swap a ship's guns, missiles, lasers and components. See the stats, the cost, where to buy each part, and a duel estimate against any other ship.</p>
           </a>
           <a class="feature" href="#/items">
-            <div class="feature-icon">⌕</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-search"/></svg></div>
             <h3>Item Finder</h3>
             <p>Where to buy any armour, weapon, clothing, component or gadget, the cheapest shop, and which shops buy it back.</p>
           </a>
           <a class="feature" href="#/armor/list">
-            <div class="feature-icon">⛨</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
             <h3>Armor</h3>
             <p>Every helmet, core, arms, legs, backpack and undersuit: protection, temperature, storage, what it's good for, where to buy it, and a kit builder.</p>
           </a>
@@ -179,41 +245,48 @@
 
       <section class="home-section">
         <div class="section-head">
-          <h2>Tools</h2>
-          <a class="button" href="#/tools/split">Open Tools →</a>
+          <h2><span class="section-icon"><svg class="icon"><use href="#i-tools"/></svg></span>Tools</h2>
+          <a class="more-link" href="#/tools/split">Open Tools →</a>
         </div>
         <div class="feature-grid">
           <a class="feature" href="#/tools/split">
-            <div class="feature-icon">⚖</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-scale"/></svg></div>
             <h3>Crew Split</h3>
             <p>Share a run's earnings: costs paid back first, then the profit split by shares, with who sends what to whom.</p>
           </a>
           <a class="feature" href="#/tools/timers">
-            <div class="feature-icon">⏱</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-timer"/></svg></div>
             <h3>Timers</h3>
             <p>Refinery jobs, rentals and anything else that takes time, with a notification when it's done.</p>
           </a>
           <a class="feature" href="#/tools/log">
-            <div class="feature-icon">☰</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-chart"/></svg></div>
             <h3>Session Log</h3>
             <p>Log your runs and find out which activity really pays best for you, per hour.</p>
           </a>
           <a class="feature" href="#/tools/travel">
-            <div class="feature-icon">➚</div>
+            <div class="feature-icon"><svg class="icon"><use href="#i-orbit"/></svg></div>
             <h3>Quantum Travel</h3>
             <p>Distance and travel time with your ship's quantum drive, fuel range, jump points, and the nearest refuel, repair or refinery.</p>
           </a>
         </div>
       </section>
 
-      <section class="home-section note">
-        <h3>Safe to use</h3>
-        <p>SC Companion is a normal website. It never connects to, reads or modifies the game, so using it can't get your account banned.</p>
+      <section class="home-section note safe-note">
+        <svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>
+        <div>
+          <h3>Safe to use</h3>
+          <p>SC Companion is a normal website. It never connects to, reads or modifies the game, so using it can't get your account banned.</p>
+        </div>
       </section>
     </div>
 
     <!-- Trade Companion -->
     <div id="page-trade" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-trade"/></svg></span>
+      <h2 class="page-title">Trade Companion</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="sell" href="#/trade/sell">Sell Finder</a>
       <a class="tab" data-tab="multi" href="#/trade/multi">Multi-Sell</a>
@@ -358,6 +431,10 @@
 
     <!-- Mining Companion -->
     <div id="page-mining" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-mining"/></svg></span>
+      <h2 class="page-title">Mining Companion</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="sell" href="#/mining/sell">Sell Ore</a>
       <a class="tab" data-tab="refine" href="#/mining/refine">Refinery</a>
@@ -459,6 +536,10 @@
 
     <!-- Salvage Companion -->
     <div id="page-salvage" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-salvage"/></svg></span>
+      <h2 class="page-title">Salvage Companion</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="sell" href="#/salvage/sell">Sell Salvage</a>
       <a class="tab" data-tab="ships" href="#/salvage/ships">Salvage Ships</a>
@@ -701,6 +782,10 @@
     </div>
     <!-- Ship database -->
     <div id="page-ships" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-ship"/></svg></span>
+      <h2 class="page-title">Ships</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="list" href="#/ships">Ship Database</a>
       <a class="tab" data-tab="finder" href="#/ships/finder">Ship Finder</a>
@@ -837,6 +922,10 @@
 
     <!-- Item Finder: where to buy any item -->
     <div id="page-items" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-search"/></svg></span>
+      <h2 class="page-title">Item Finder</h2>
+    </header>
     <section id="tab-items-list" class="panel">
       <p class="hint">Find where to buy any item in game: armour, weapons and attachments, clothing, ship components, mining heads, gadgets and more. Click an item to see every shop that sells it and every shop that buys it back.</p>
       <div class="form">
@@ -860,6 +949,10 @@
 
     <!-- Armor: list, kit builder, guide -->
     <div id="page-armor" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-shield"/></svg></span>
+      <h2 class="page-title">Armor</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="list" href="#/armor/list">Armor List</a>
       <a class="tab" data-tab="kit" href="#/armor/kit">Build my armour</a>
@@ -1025,6 +1118,10 @@
 
     <!-- Tools -->
     <div id="page-tools" class="page">
+    <header class="page-head">
+      <span class="page-icon"><svg class="icon"><use href="#i-tools"/></svg></span>
+      <h2 class="page-title">Tools</h2>
+    </header>
     <nav class="sub-nav">
       <a class="tab" data-tab="split" href="#/tools/split">Crew Split</a>
       <a class="tab" data-tab="timers" href="#/tools/timers">Timers</a>
@@ -1165,14 +1262,16 @@
     </div>
   </main>
 
-  <footer>
-    <p>Data: <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX Corp</a> community reports, refreshed every 15 minutes. Ship stats: <a href="https://starcitizen.tools" target="_blank" rel="noopener">Star Citizen Wiki</a>, refreshed daily. Prices and stock are reported by players, so check the "reported" age before a long haul. This site never connects to or modifies the game.</p>
-    <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
-  </footer>
+      <footer>
+        <p>Data: <a href="https://uexcorp.space" target="_blank" rel="noopener">UEX Corp</a> community reports, refreshed every 15 minutes. Ship stats: <a href="https://starcitizen.tools" target="_blank" rel="noopener">Star Citizen Wiki</a>, refreshed daily. Prices and stock are reported by players, so check the "reported" age before a long haul. This site never connects to or modifies the game.</p>
+        <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
+      </footer>
+    </div>
+  </div>
 
-  <script src="i18n.js?v=18"></script>
+  <script src="i18n.js?v=19"></script>
   <script src="shape.js?v=19"></script>
-  <script src="app.js?v=30"></script>
+  <script src="app.js?v=31"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
@@ -1184,5 +1283,6 @@
   <script src="items.js?v=1"></script>
   <script src="contracts.js?v=1"></script>
   <script src="a11y.js?v=2"></script>
+  <script src="shell.js?v=1"></script>
 </body>
 </html>

@@ -31,6 +31,18 @@ const STRINGS = [
   ['Home', 'Accueil', 'Start', 'Inicio'],
   ['Trade Companion', 'Compagnon de commerce', 'Handelsbegleiter', 'Compañero de comercio'],
   ['Salvage Companion', 'Compagnon de récupération', 'Bergungsbegleiter', 'Compañero de chatarrería'],
+  ['Next update in {0}', 'Prochaine mise à jour dans {0}', 'Nächstes Update in {0}', 'Próxima actualización en {0}'],
+  ['Update due, checking…', 'Mise à jour attendue, vérification…', 'Update fällig, wird geprüft…', 'Actualización pendiente, comprobando…'],
+  ['Site menu', 'Menu du site', 'Seitenmenü', 'Menú del sitio'],
+  ['Open the menu', 'Ouvrir le menu', 'Menü öffnen', 'Abrir el menú'],
+  ['Close the menu', 'Fermer le menu', 'Menü schließen', 'Cerrar el menú'],
+  ['Economy', 'Économie', 'Wirtschaft', 'Economía'],
+  ['Ships & gear', 'Vaisseaux et équipement', 'Schiffe & Ausrüstung', 'Naves y equipo'],
+  ['Crew & travel', 'Équipage et voyage', 'Crew & Reisen', 'Tripulación y viaje'],
+  ['Jump to a tool…', 'Aller à un outil…', 'Zu einem Werkzeug…', 'Ir a una herramienta…'],
+  ['Jump to a tool', 'Aller à un outil', 'Zu einem Werkzeug springen', 'Ir a una herramienta'],
+  ['No tool matches', 'Aucun outil ne correspond', 'Kein passendes Werkzeug', 'Ninguna herramienta coincide'],
+  ['Live economy data', 'Données économiques en direct', 'Live-Wirtschaftsdaten', 'Datos económicos en vivo'],
 
   // ---------- front page ----------
   ['Welcome to SC Companion', 'Bienvenue sur SC Companion', 'Willkommen bei SC Companion', 'Bienvenido a SC Companion'],
