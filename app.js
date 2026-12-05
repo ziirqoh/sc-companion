@@ -1024,8 +1024,8 @@ function renderHome() {
 // Tools tab-tools-<name>. The Item Finder (#/items) has a single panel, tab-items-list.
 // Ships: #/ships and #/ships/<ship id> are the database (ships.js), #/ships/finder the Ship Finder (finder.js),
 // #/ships/loadout/… the Loadout Builder (loadout.js).
-const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', tools: 'tab-tools-' };
-const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', tools: 'split' };
+const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', armor: 'tab-ar-', tools: 'tab-tools-' };
+const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', armor: 'list', tools: 'split' };
 
 function route() {
   if (location.hash.length > 1 && !location.hash.startsWith('#/')) return; // in-page anchors, not pages

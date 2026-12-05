@@ -1,0 +1,414 @@
+// SC Companion — Armor: every helmet, core, arms, legs, backpack and undersuit with its stats from the game files,
+// what it's good (and bad) at, where to buy it, and a kit builder that adds up a full set.
+// Data comes from data/armor.json (scripts/armor.mjs), downloaded the first time the tab is opened.
+
+const ARMOR_PREFS_KEY = 'sc-companion-armor';
+const KIT_KEY = 'sc-companion-kit';
+const AR_SHOWN = 150;
+const AR_SLOTS = { helmet: 'Helmet', core: 'Core (torso)', arms: 'Arms', legs: 'Legs', backpack: 'Backpack', undersuit: 'Undersuit' };
+const AR_CLASSES = ['Light', 'Medium', 'Heavy', 'Super heavy', 'Flight'];
+const DAMAGE = { ph: 'Physical (bullets)', en: 'Energy (lasers)', di: 'Distortion', th: 'Thermal', bi: 'Biochemical', st: 'Stun', im: 'Impact (falls, crashes)' };
+
+let arData = null;
+let arLoading = null;
+let arError = null;
+let arOpen = null;   // name|slot of the expanded piece
+let arSort = null;   // { key, dir }
+let arStats = null;  // per slot: sorted values, to say how a piece compares
+
+const arPrefs = (() => { try { return JSON.parse(localStorage.getItem(ARMOR_PREFS_KEY)) || {}; } catch { return {}; } })();
+let kit = (() => { try { return JSON.parse(localStorage.getItem(KIT_KEY)) || {}; } catch { return {}; } })();
+const AR_FILTERS = ['ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by'];
+
+function saveArmorPrefs() {
+  const p = {};
+  for (const id of AR_FILTERS) p[id] = $(id).value;
+  p['ar-sold'] = $('ar-sold').checked;
+  try { localStorage.setItem(ARMOR_PREFS_KEY, JSON.stringify(p)); } catch {}
+}
+const saveKit = () => { try { localStorage.setItem(KIT_KEY, JSON.stringify(kit)); } catch {} };
+
+async function loadArmor() {
+  if (arData || arLoading) return arLoading;
+  arLoading = (async () => {
+    try {
+      arData = await getPublished('armor.json');
+      arError = null;
+      arData.armor.forEach((a) => { a.key = `${a.p}|${a.n}`; });
+      arData.byKey = new Map(arData.armor.map((a) => [a.key, a]));
+      buildArmorStats();
+      initArmorFilters();
+    } catch (err) { arError = err.message; }
+    arLoading = null;
+    renderArmorPage();
+  })();
+  renderArmorPage();
+  return arLoading;
+}
+
+const arShop = (tid) => arData.terminals[tid] || { n: `Shop ${tid}`, at: '', sys: null };
+const arBuy = (a, sys) => (a.b || []).filter((r) => !sys || arShop(r[0]).sys === sys);
+const arSell = (a, sys) => (a.sl || []).filter((r) => !sys || arShop(r[0]).sys === sys);
+const arStorage = (u) => (u == null ? '—' : u >= 1000 ? `${fmt1(u / 1000)}K µSCU` : `${fmt(u)} µSCU`);
+const tempText = (t) => (t ? `${t[0]} to ${t[1]} °C` : '—');
+const arMags = (a) => a.c?.mag || 0;
+
+// The values each metric takes among the pieces of one slot, to compare a piece with the others.
+const AR_METRICS = {
+  ph: (a) => a.r?.ph, en: (a) => a.r?.en, cold: (a) => (a.t ? -a.t[0] : null), heat: (a) => a.t?.[1],
+  rad: (a) => a.rad?.[0], cap: (a) => a.cap, em: (a) => a.sig?.em, mag: (a) => arMags(a) || null,
+};
+function buildArmorStats() {
+  arStats = {};
+  for (const slot of Object.keys(AR_SLOTS)) {
+    const list = arData.armor.filter((a) => a.p === slot);
+    arStats[slot] = {};
+    for (const [k, f] of Object.entries(AR_METRICS)) arStats[slot][k] = list.map(f).filter((v) => v != null).sort((x, y) => x - y);
+  }
+}
+// 0–1: share of the slot's pieces with a lower value.
+function arRank(a, metric) {
+  const v = AR_METRICS[metric](a);
+  const vals = arStats[a.p]?.[metric];
+  if (v == null || !vals || vals.length < 5) return null;
+  let below = 0;
+  while (below < vals.length && vals[below] < v) below++;
+  let same = below;
+  while (same < vals.length && vals[same] === v) same++;
+  return (below + same) / 2 / vals.length;
+}
+
+// What the piece is good at, and its downsides, in plain words.
+function armorProsCons(a) {
+  const pros = [], cons = [];
+  const rp = arRank(a, 'ph');
+  if (a.r?.ph != null) {
+    if (rp >= 0.75) pros.push(`Strong protection: ${a.r.ph}% less damage from bullets${a.r.en !== a.r.ph ? `, ${a.r.en}% from energy weapons` : ' and energy weapons'}.`);
+    else if (rp != null && rp <= 0.25) cons.push(`Little protection: only ${a.r.ph}% less damage from bullets.`);
+  }
+  if (a.w === 'Heavy' || a.w === 'Super heavy') cons.push('Heavy armour: you tire faster and move slower than in light armour.');
+  if (a.w === 'Light') pros.push('Light armour: you move and sprint more freely.');
+  const rc = arRank(a, 'cold'), rh = arRank(a, 'heat');
+  if (a.t) {
+    if (rc >= 0.75) pros.push(`Handles cold down to ${a.t[0]} °C: good for icy moons and planets.`);
+    else if (rc != null && rc <= 0.2) cons.push(`Not for the cold: only down to ${a.t[0]} °C.`);
+    if (rh >= 0.75) pros.push(`Handles heat up to ${a.t[1]} °C: good for deserts and hot moons.`);
+    else if (rh != null && rh <= 0.2) cons.push(`Not for the heat: only up to ${a.t[1]} °C.`);
+  }
+  const rr = arRank(a, 'rad');
+  if (rr >= 0.8) pros.push(`Good radiation protection (${fmt(a.rad[0])} REM).`);
+  const rs = arRank(a, 'cap');
+  if (a.cap && rs >= 0.75) pros.push(`Lots of storage for its kind: ${arStorage(a.cap)}.`);
+  else if (rs != null && rs <= 0.2 && a.p !== 'helmet') cons.push(`Little storage: ${arStorage(a.cap)}.`);
+  if (a.c?.mag >= 6 || a.c?.thr >= 3) pros.push(`Carries ${[a.c.mag && `${a.c.mag} spare magazines`, a.c.thr && `${a.c.thr} grenades`].filter(Boolean).join(' and ')}.`);
+  if (a.p === 'backpack' && a.c?.pri) pros.push(`Holds ${a.c.pri > 1 ? `${a.c.pri} primary weapons` : 'a primary weapon'} on your back.`);
+  const re = arRank(a, 'em');
+  if (a.sig?.em != null) {
+    if (re != null && re <= 0.2) pros.push(`Low EM signature (${a.sig.em}): harder to spot on scanners.`);
+    else if (re >= 0.85) cons.push(`High EM signature (${a.sig.em}): easier to spot on scanners.`);
+  }
+  if (a.p === 'backpack' && a.core && a.core !== 'All') cons.push(`Only fits ${a.core === 'Heavy' ? 'a heavy core' : 'a medium or heavy core'}.`);
+  if (!a.b?.length) cons.push(a.loot ? 'Not sold in shops right now: found as loot or mission rewards.' : 'Not reported in any shop right now.');
+  return { pros, cons };
+}
+
+function initArmorFilters() {
+  const systems = [...new Set(Object.values(arData.terminals).map((t) => t.sys).filter(Boolean))].sort();
+  $('ar-system').innerHTML = '<option value="">All systems</option>' + systems.map((s) => `<option>${esc(s)}</option>`).join('');
+  $('ar-slot').innerHTML = '<option value="">All pieces</option>' + Object.entries(AR_SLOTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('ar-class').innerHTML = '<option value="">All weights</option>' + AR_CLASSES.map((c) => `<option>${c}</option>`).join('');
+  for (const [id, v] of Object.entries(arPrefs)) {
+    const el = $(id);
+    if (!el) continue;
+    if (typeof v === 'boolean') el.checked = v;
+    else if (el.tagName !== 'SELECT' || [...el.options].some((o) => o.value === v)) el.value = v;
+  }
+  fillKitLists();
+}
+
+const AR_COLUMNS = [
+  { key: 'name', label: 'Piece', value: (x) => x.a.n },
+  { key: 'slot', label: 'Slot', value: (x) => Object.keys(AR_SLOTS).indexOf(x.a.p) },
+  { key: 'ph', label: 'Protection', num: true, title: 'Less damage from bullets (physical), in %', value: (x) => x.a.r?.ph ?? null },
+  { key: 'temp', label: 'Temperature', num: true, title: 'Coldest and hottest it handles', value: (x) => (x.a.t ? x.a.t[1] - x.a.t[0] : null) },
+  { key: 'cap', label: 'Storage', num: true, value: (x) => x.a.cap ?? null },
+  { key: 'carry', label: 'Carries', num: true, title: 'Spare magazines and grenades', value: (x) => (arMags(x.a) + (x.a.c?.thr || 0)) || null },
+  { key: 'price', label: 'Cheapest', num: true, value: (x) => x.buy[0]?.[1] ?? null },
+];
+
+function armorList() {
+  const words = $('ar-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const slot = $('ar-slot').value;
+  const cls = $('ar-class').value;
+  const sys = $('ar-system').value;
+  const sold = $('ar-sold').checked;
+  return arData.armor.map((a) => ({ a, buy: arBuy(a, sys), sell: arSell(a, sys) })).filter(({ a, buy }) => {
+    if (slot && a.p !== slot) return false;
+    if (cls && a.w !== cls) return false;
+    if (sold && !buy.length) return false;
+    const hay = `${a.n} ${a.mk || ''} ${a.k || ''} ${AR_SLOTS[a.p]}`.toLowerCase();
+    return words.every((w) => hay.includes(w));
+  });
+}
+
+function renderArmor() {
+  const body = $('ar-table');
+  if (!arData) {
+    body.innerHTML = `<tr><td class="empty">${arError ? "Couldn't load the armor list. Try again later." : 'Loading armor…'}</td></tr>`;
+    $('ar-summary').textContent = '';
+    return;
+  }
+  const list = armorList();
+  const sortBy = arSort || ($('ar-sort-by').value ? { key: $('ar-sort-by').value, dir: $('ar-sort-by').value === 'price' ? 'asc' : 'desc' } : null);
+  if (sortBy) {
+    const col = AR_COLUMNS.find((c) => c.key === sortBy.key);
+    const dir = sortBy.dir === 'asc' ? 1 : -1;
+    list.sort((a, b) => {
+      const va = col.value(a), vb = col.value(b);
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * dir || a.a.n.localeCompare(b.a.n);
+    });
+  }
+  $('ar-summary').innerHTML = `${fmt(list.length)} piece${list.length === 1 ? '' : 's'}${list.length > AR_SHOWN ? ` · showing the first ${AR_SHOWN}, search or filter to narrow it down` : ''} · stats from the game files, shop prices from UEX · updated ${ago((arData.pricesAt || arData.fetchedAt) / 1000)}`;
+  if (!list.length) {
+    body.innerHTML = '<tr><td class="empty">No armor matches. Try fewer words, another filter, or untick "Sold in shops only".</td></tr>';
+    return;
+  }
+  const arrow = (key) => (arSort?.key === key ? (arSort.dir === 'desc' ? ' ▼' : ' ▲') : '');
+  const COLS = AR_COLUMNS.length + 1;
+  body.innerHTML = `
+    <thead><tr>${AR_COLUMNS.map((c) => `<th class="sortable${c.num ? ' num' : ''}${arSort?.key === c.key ? ' sorted' : ''}" data-sort="${c.key}"${c.title ? ` title="${c.title}"` : ''}>${c.label}${arrow(c.key)}</th>`).join('')}<th>Where</th></tr></thead>
+    <tbody>${list.slice(0, AR_SHOWN).map(({ a, buy, sell }) => {
+      const open = arOpen === a.key;
+      const best = buy[0];
+      const shop = best && arShop(best[0]);
+      return `
+      <tr class="clickable${open ? ' selected' : ''}" data-armor="${esc(a.key)}">
+        <td><div class="loc">${open ? '▾' : '▸'} ${esc(a.n)}</div><div class="sub">${esc(a.mk || '')}</div></td>
+        <td>${AR_SLOTS[a.p]}${a.w ? `<div class="sub">${esc(a.w)}</div>` : ''}</td>
+        <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td>
+        <td class="num">${tempText(a.t)}</td>
+        <td class="num">${a.cap ? arStorage(a.cap) : '—'}</td>
+        <td class="num">${[arMags(a) && `${arMags(a)} mag`, a.c?.thr && `${a.c.thr} gren`].filter(Boolean).join(' · ') || '—'}</td>
+        <td class="num">${best ? fmt(best[1]) : '<span class="muted">not sold</span>'}</td>
+        <td>${shop ? `<div>${esc(shop.n)}</div><div class="sub">${esc(shop.at)}${buy.length > 1 ? ` · +${buy.length - 1} more` : ''}</div>` : ''}</td>
+      </tr>
+      ${open ? `<tr class="detail"><td colspan="${COLS}">${armorDetail(a, buy, sell)}</td></tr>` : ''}`;
+    }).join('')}</tbody>`;
+}
+
+function arShopTable(list, label) {
+  if (!list.length) return '<p class="sub">None reported.</p>';
+  return `<table class="inner"><thead><tr><th>Shop</th><th>System</th><th class="num">${label}</th><th>Reported</th></tr></thead>
+    <tbody>${list.map(([tid, price, at], i) => {
+      const s = arShop(tid);
+      return `<tr class="${i === 0 ? 'top' : ''}"><td><div class="loc">${esc(s.n)}</div><div class="sub">${esc(s.at)}</div></td><td>${esc(s.sys || '')}</td><td class="num">${fmt(price)}</td><td class="${ageClass(at)}">${ago(at)}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+
+function arCarryText(c) {
+  const parts = [
+    c.pri && `${c.pri} primary weapon${c.pri > 1 ? 's' : ''}`, c.sec && `${c.sec} secondary weapon${c.sec > 1 ? 's' : ''}`,
+    c.side && `${c.side} sidearm${c.side > 1 ? 's' : ''}`, c.mag && `${c.mag} spare magazine${c.mag > 1 ? 's' : ''}`,
+    c.thr && `${c.thr} grenade${c.thr > 1 ? 's' : ''}`, c.util && `${c.util} gadget${c.util > 1 ? 's' : ''}`,
+    c.med && `${c.med} medpen or consumable${c.med > 1 ? 's' : ''}`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(' · ') : '—';
+}
+
+function armorDetail(a, buy, sell) {
+  const { pros, cons } = armorProsCons(a);
+  const res = a.r ? Object.entries(DAMAGE).filter(([k]) => a.r[k] != null).map(([k, label]) =>
+    `<div class="fd-bar"><div class="fd-bar-head"><span>${label}</span><span class="muted">${a.r[k]}% less</span></div><div class="bar"><span style="width:${Math.max(2, Math.min(100, a.r[k]))}%"></span></div></div>`).join('') : '<p class="sub">No damage data.</p>';
+  const facts = [
+    ['Kind', esc(a.k || AR_SLOTS[a.p])],
+    ['Temperature', tempText(a.t)],
+    ['Radiation', a.rad ? `${fmt(a.rad[0])} REM, clears ${fmt1(a.rad[1])} REM/s` : '—'],
+    ['Storage', arStorage(a.cap)],
+    ['Carries', arCarryText(a.c || {})],
+    a.core && ['Fits on', `${esc(a.core)} cores`],
+    ['Signature', a.sig ? `EM ${fmt(a.sig.em)}${a.sig.ir ? ` · IR ${fmt(a.sig.ir)}` : ''}` : '—'],
+    a.g && ['G-force tolerance', `${a.g > 0 ? '+' : ''}${a.g}%`],
+    ['Mass', a.m != null ? `${fmt1(a.m)} kg` : '—'],
+    ['Rarity', [a.rar, a.loot && 'lootable', a.craft && 'craftable'].filter(Boolean).map(esc).join(' · ') || '—'],
+  ].filter(Boolean);
+  const inKit = kit[a.p] === a.n;
+  return `<div class="ar-wrap"><div class="ar-detail">
+    <div class="ar-verdict">
+      ${pros.length ? `<h3>Good for</h3><ul class="ar-pros">${pros.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''}
+      ${cons.length ? `<h3>Downsides</h3><ul class="ar-cons">${cons.map((p) => `<li>${p}</li>`).join('')}</ul>` : ''}
+      <div class="lo-actions">
+        <button type="button" class="ar-add" data-slot="${a.p}" data-name="${esc(a.n)}"${inKit ? ' disabled' : ''}>${inKit ? 'In your kit ✓' : 'Add to my kit'}</button>
+        <a href="https://api.star-citizen.wiki/items/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Star Citizen Wiki ↗</a>
+      </div>
+    </div>
+    <div><h3>Damage taken</h3>${res}</div>
+    <div><h3>Stats</h3><dl class="ar-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+  </div>
+  <div class="explorer">
+    <div><h3>Where to buy (${buy.length}) <span class="sub">· aUEC</span></h3>${arShopTable(buy, 'Price')}</div>
+    <div><h3>Shops that buy it from you (${sell.length})</h3>${arShopTable(sell, 'Pays')}</div>
+  </div></div>`;
+}
+
+// ---------- Kit builder ----------
+
+function fillKitLists() {
+  for (const slot of Object.keys(AR_SLOTS)) {
+    const dl = $(`kit-list-${slot}`);
+    const names = arData.armor.filter((a) => a.p === slot && (!$('kit-sold').checked || a.b?.length)).map((a) => a.n);
+    dl.innerHTML = names.map((n) => `<option value="${esc(n)}">`).join('');
+    $(`kit-${slot}`).value = kit[slot] || '';
+  }
+}
+
+function renderKit() {
+  const out = $('kit-body');
+  if (!arData) {
+    out.innerHTML = `<p class="empty">${arError ? "Couldn't load the armor list. Try again later." : 'Loading armor…'}</p>`;
+    return;
+  }
+  const sys = $('kit-system').value;
+  const pieces = Object.keys(AR_SLOTS).map((slot) => ({ slot, a: kit[slot] ? arData.byKey.get(`${slot}|${kit[slot]}`) : null }));
+  for (const { slot } of pieces) $(`kit-${slot}`).classList.toggle('invalid', !!kit[slot] && !arData.byKey.has(`${slot}|${kit[slot]}`));
+  const chosen = pieces.filter((p) => p.a);
+  if (!chosen.length) {
+    out.innerHTML = '<p class="empty">Pick a piece for each slot above, or open a piece in the Armor List and press "Add to my kit".</p>';
+    return;
+  }
+
+  const rows = pieces.map(({ slot, a }) => {
+    if (!a) return `<tr><td>${AR_SLOTS[slot]}</td><td colspan="6" class="muted">—</td></tr>`;
+    const best = arBuy(a, sys)[0];
+    const shop = best && arShop(best[0]);
+    return `<tr><td>${AR_SLOTS[slot]}</td><td><div class="loc">${esc(a.n)}</div><div class="sub">${esc([a.w, a.mk].filter(Boolean).join(' · '))}</div></td>
+      <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td><td class="num">${a.r?.en != null ? `${a.r.en}%` : '—'}</td>
+      <td class="num">${tempText(a.t)}</td><td class="num">${a.cap ? arStorage(a.cap) : '—'}</td>
+      <td class="num">${best ? `${fmt(best[1])}<div class="sub">${esc(shop.n)}</div>` : `<span class="muted">not sold${sys ? ` in ${esc(sys)}` : ''}</span>`}</td></tr>`;
+  }).join('');
+
+  const total = chosen.reduce((s, { a }) => s + (arBuy(a, sys)[0]?.[1] || 0), 0);
+  const unpriced = chosen.filter(({ a }) => !arBuy(a, sys).length).length;
+  const cap = chosen.reduce((s, { a }) => s + (a.cap || 0), 0);
+  const mass = chosen.reduce((s, { a }) => s + (a.m || 0), 0);
+  const magsTotal = chosen.reduce((s, { a }) => s + arMags(a), 0);
+  const thr = chosen.reduce((s, { a }) => s + (a.c?.thr || 0), 0);
+  const temps = chosen.map(({ a }) => a.t).filter(Boolean);
+  const coldest = temps.length ? Math.max(...temps.map((t) => t[0])) : null;
+  const hottest = temps.length ? Math.min(...temps.map((t) => t[1])) : null;
+  const weakest = (i) => chosen.filter(({ a }) => a.t && a.t[i] === (i ? hottest : coldest)).map(({ a }) => AR_SLOTS[a.p]);
+
+  // Protection on each part of the body: the armour piece, or the undersuit where there's none.
+  const under = pieces.find((p) => p.slot === 'undersuit').a;
+  const body = [['Head', 'helmet'], ['Torso', 'core'], ['Arms', 'arms'], ['Legs', 'legs']].map(([part, slot]) => {
+    const a = pieces.find((p) => p.slot === slot).a || under;
+    return `<div class="fd-bar"><div class="fd-bar-head"><span>${part}</span><span class="muted">${a?.r ? `${a.r.ph}% less from bullets · ${a.r.en}% from energy` : 'no protection'}${a && a === under ? ' <span>(undersuit only)</span>' : ''}</span></div><div class="bar"><span style="width:${Math.max(2, a?.r?.ph || 0)}%"></span></div></div>`;
+  }).join('');
+
+  // Things to check.
+  const notes = [];
+  const core = pieces.find((p) => p.slot === 'core').a;
+  const pack = pieces.find((p) => p.slot === 'backpack').a;
+  if (pack?.core && core) {
+    const ok = pack.core === 'All' || (pack.core === 'Heavy' ? /Heavy/.test(core.w || '') : /Medium|Heavy/.test(core.w || ''));
+    if (!ok) notes.push(`<span class="bad">${pack.core === 'Heavy' ? 'Your backpack only fits a heavy core.' : 'Your backpack only fits a medium or heavy core.'}</span>`);
+  }
+  if (!under) notes.push('<span class="warn">No undersuit: you need one (with a helmet) to survive in space.</span>');
+  if (!pieces.find((p) => p.slot === 'helmet').a) notes.push('<span class="warn">No helmet: your head is unprotected and you can\'t breathe in space.</span>');
+  if (unpriced) notes.push(`<span class="warn">${unpriced} piece${unpriced > 1 ? 's are' : ' is'} not sold${sys ? ` in ${esc(sys)}` : ''}: the total leaves ${unpriced > 1 ? 'them' : 'it'} out.</span>`);
+
+  // Shops that sell every chosen piece.
+  const sellable = chosen.filter(({ a }) => arBuy(a, sys).length);
+  const oneStop = [];
+  if (sellable.length > 1) {
+    const counts = new Map();
+    for (const { a } of sellable) for (const [tid, p] of arBuy(a, sys)) {
+      const c = counts.get(tid) || { n: 0, sum: 0 };
+      c.n++; c.sum += p;
+      counts.set(tid, c);
+    }
+    for (const [tid, c] of counts) if (c.n === sellable.length) oneStop.push({ tid, sum: c.sum });
+    oneStop.sort((x, y) => x.sum - y.sum);
+  }
+
+  out.innerHTML = `
+    <div class="summary">
+      <div class="card"><div class="label">Cheapest total</div><div class="value">${fmt(total)} <span class="sub">aUEC</span></div><div class="sub">${chosen.length} piece${chosen.length > 1 ? 's' : ''}, each at its cheapest shop</div></div>
+      <div class="card"><div class="label">Storage</div><div class="value">${arStorage(cap)}</div><div class="sub">${magsTotal} spare magazines · ${thr} grenades</div></div>
+      <div class="card"><div class="label">Every piece handles</div><div class="value">${temps.length ? `${coldest} to ${hottest} °C` : '—'}</div><div class="sub">${temps.length ? `Limited by: ${[...new Set([...weakest(0), ...weakest(1)])].map((n) => `<span>${n}</span>`).join(', ')}` : ''}</div></div>
+      <div class="card"><div class="label">Mass</div><div class="value">${fmt1(mass)} <span class="sub">kg</span></div></div>
+    </div>
+    ${notes.length ? `<ul class="ar-notes">${notes.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}
+    <h3>Protection</h3>${body}
+    <div class="table-wrap"><table class="inner"><thead><tr><th>Slot</th><th>Piece</th><th class="num">Bullets</th><th class="num">Energy</th><th class="num">Temperature</th><th class="num">Storage</th><th class="num">Cheapest</th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${sellable.length > 1 ? `<h3>Buy it all in one shop</h3>${oneStop.length
+      ? `<table class="inner"><thead><tr><th>Shop</th><th>System</th><th class="num">Total there</th></tr></thead><tbody>${oneStop.slice(0, 8).map(({ tid, sum }, i) => { const s = arShop(tid); return `<tr class="${i === 0 ? 'top' : ''}"><td><div class="loc">${esc(s.n)}</div><div class="sub">${esc(s.at)}</div></td><td>${esc(s.sys || '')}</td><td class="num">${fmt(sum)}</td></tr>`; }).join('')}</tbody></table>`
+      : '<p class="sub">No single shop sells every piece you chose: buy each one at its own shop (shown in the table).</p>'}` : ''}`;
+}
+
+function renderArmorPage() {
+  if (location.hash.startsWith('#/armor/kit')) renderKit();
+  else renderArmor();
+}
+
+// ---------- events ----------
+
+$('ar-table').addEventListener('click', (e) => {
+  if (!arData) return;
+  const add = e.target.closest('.ar-add');
+  if (add) {
+    kit[add.dataset.slot] = add.dataset.name;
+    saveKit();
+    fillKitLists();
+    add.textContent = 'In your kit ✓';
+    add.disabled = true;
+    add.insertAdjacentHTML('afterend', ' <a href="#/armor/kit">Open my kit →</a>');
+    return;
+  }
+  if (e.target.closest('a, button')) return;
+  const th = e.target.closest('th[data-sort]');
+  if (th) {
+    const key = th.dataset.sort;
+    const col = AR_COLUMNS.find((c) => c.key === key);
+    const first = col.num && key !== 'price' ? 'desc' : 'asc';
+    if (arSort?.key !== key) arSort = { key, dir: first };
+    else if (arSort.dir === first) arSort = { key, dir: first === 'desc' ? 'asc' : 'desc' };
+    else arSort = null;
+    return renderArmor();
+  }
+  const tr = e.target.closest('tr[data-armor]');
+  if (tr) {
+    arOpen = arOpen === tr.dataset.armor ? null : tr.dataset.armor;
+    renderArmor();
+  }
+});
+
+let arTyping = null;
+$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; renderArmor(); saveArmorPrefs(); } }, 150); });
+['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; renderArmor(); saveArmorPrefs(); } }));
+$('ar-sort-by').addEventListener('change', () => { if (arData) { arSort = null; renderArmor(); saveArmorPrefs(); } });
+
+for (const slot of Object.keys(AR_SLOTS)) {
+  $(`kit-${slot}`).addEventListener('change', (e) => {
+    const v = e.target.value.trim();
+    if (v) kit[slot] = v; else delete kit[slot];
+    saveKit();
+    renderKit();
+  });
+}
+$('kit-sold').addEventListener('change', () => { if (arData) fillKitLists(); });
+$('kit-system').addEventListener('change', () => { if (arData) renderKit(); });
+$('kit-clear').addEventListener('click', () => {
+  kit = {};
+  saveKit();
+  if (arData) { fillKitLists(); renderKit(); }
+});
+
+function armorFromHash() {
+  if (!location.hash.startsWith('#/armor')) return;
+  if (location.hash.startsWith('#/armor/guide')) return;
+  if (arData) renderArmorPage(); else loadArmor();
+}
+window.addEventListener('hashchange', armorFromHash);
+armorFromHash();

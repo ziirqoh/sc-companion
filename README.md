@@ -1,10 +1,10 @@
 # SC Companion
 
-A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
+A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `armor.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
 
 Live site: https://ziirqoh.github.io/sc-companion/
 
-The front page (`#/`) shows live stats and a highlight from each tool. The tools are grouped under **Trade Companion** (`#/trade/...`), **Mining Companion** (`#/mining/...`), **Salvage Companion** (`#/salvage/...`), **Ships** (`#/ships/...`), the **Item Finder** (`#/items`) and **Tools** (`#/tools/...`).
+The front page (`#/`) shows live stats and a highlight from each tool. The tools are grouped under **Trade Companion** (`#/trade/...`), **Mining Companion** (`#/mining/...`), **Salvage Companion** (`#/salvage/...`), **Ships** (`#/ships/...`), the **Item Finder** (`#/items`), **Armor** (`#/armor/...`) and **Tools** (`#/tools/...`).
 
 The header has a dark/light theme switch (it follows your system setting until you choose) and a language menu (English, French, German, Spanish). The page is written in English; `i18n.js` holds the translations and swaps the text as it appears. Place, commodity and ship names stay in English, as in the game. To translate new text, add a row to `STRINGS` in `i18n.js`.
 
@@ -35,6 +35,16 @@ Rock scan signatures are not included: no source we checked publishes them for t
 ## Item Finder
 
 The **Item Finder** (`#/items`) lists every item that players report in game shops: armour, weapons and attachments, clothing, ship components, mining heads, gadgets and more. Search, filter by kind, category and star system, and sort by price. Click an item for every shop that sells it and every shop that buys it back, with the age of each report. `scripts/extras.mjs` builds `data/items.json` about once a day from UEX. The page only downloads it when the tab is opened.
+
+## Armor
+
+| Tab | What it does |
+|---|---|
+| **Armor List** | Every helmet, core (torso), arms, legs, backpack and undersuit with its stats from the game files: how much less damage you take from each damage type (physical, energy, distortion, thermal, biochemical, stun, impact), the coldest and hottest temperatures it handles, radiation protection, storage, the magazines, grenades, gadgets and weapons it carries, signature, mass, rarity, and whether it can be looted or crafted. Filter by piece, weight (light, medium, heavy), star system and "sold in shops", and sort by protection, temperature range, storage, magazines or price. Click a piece to see what it's good for and its downsides (compared with the other pieces of the same kind), and every shop that sells it and buys it back. |
+| **Kit Builder** | Choose a piece for each slot. It shows the protection on each part of your body, the temperatures every piece handles and which piece limits them, total storage, magazines, grenades and mass, the cheapest total, and the shops that sell every piece. It warns when the backpack doesn't fit the core, or when you have no helmet or undersuit. The kit is saved in your browser. |
+| **Armor Guide** | The pieces, light vs medium vs heavy, damage types, temperature and radiation, storage, and how to get armour (shops, loot, crafting). |
+
+`scripts/armor.mjs` builds `data/armor.json`: the stats from the Star Citizen Wiki API about once a day, and the shop prices from the UEX item prices in `data/items.json`, matched by name. The page only downloads it when the tab is opened.
 
 ## Tools
 

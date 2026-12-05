@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=33">
+  <link rel="stylesheet" href="style.css?v=34">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -46,6 +46,7 @@
     <a class="tab" data-page="salvage" href="#/salvage/sell">Salvage Companion</a>
     <a class="tab" data-page="ships" href="#/ships">Ships</a>
     <a class="tab" data-page="items" href="#/items">Item Finder</a>
+    <a class="tab" data-page="armor" href="#/armor/list">Armor</a>
     <a class="tab" data-page="tools" href="#/tools/split">Tools <span id="tm-badge" class="nav-badge" title="Timers running"></span></a>
   </nav>
 
@@ -167,6 +168,11 @@
             <div class="feature-icon">⌕</div>
             <h3>Item Finder</h3>
             <p>Where to buy any armour, weapon, clothing, component or gadget, the cheapest shop, and which shops buy it back.</p>
+          </a>
+          <a class="feature" href="#/armor/list">
+            <div class="feature-icon">⛨</div>
+            <h3>Armor</h3>
+            <p>Every helmet, core, arms, legs, backpack and undersuit: protection, temperature, storage, what it's good for, where to buy it, and a kit builder.</p>
           </a>
         </div>
       </section>
@@ -852,6 +858,125 @@
     </section>
     </div>
 
+    <!-- Armor: list, kit builder, guide -->
+    <div id="page-armor" class="page">
+    <nav class="sub-nav">
+      <a class="tab" data-tab="list" href="#/armor/list">Armor List</a>
+      <a class="tab" data-tab="kit" href="#/armor/kit">Kit Builder</a>
+      <a class="tab" data-tab="guide" href="#/armor/guide">Armor Guide</a>
+    </nav>
+
+    <section id="tab-ar-list" class="panel">
+      <p class="hint">Every helmet, core, arms, legs, backpack and undersuit, with its stats from the game files: how much less damage you take, the temperatures and radiation it handles, storage and what it carries. Click a piece to see what it's good for, its downsides, and every shop that sells it and buys it back.</p>
+      <div class="form">
+        <label class="wide">Search
+          <input id="ar-search" type="search" placeholder="armor, maker or kind…">
+        </label>
+        <label>Piece
+          <select id="ar-slot"><option value="">All pieces</option></select>
+        </label>
+        <label>Weight
+          <select id="ar-class"><option value="">All weights</option></select>
+        </label>
+        <label>Buy in
+          <select id="ar-system"><option value="">All systems</option></select>
+        </label>
+        <label>Sort by
+          <select id="ar-sort-by">
+            <option value="">Name</option>
+            <option value="ph">Most protection</option>
+            <option value="temp">Widest temperature range</option>
+            <option value="cap">Most storage</option>
+            <option value="carry">Most magazines and grenades</option>
+            <option value="price">Cheapest</option>
+          </select>
+        </label>
+        <label class="check"><input id="ar-sold" type="checkbox" checked> Sold in shops only</label>
+      </div>
+      <p id="ar-summary" class="sub"></p>
+      <div class="table-wrap"><table id="ar-table"></table></div>
+    </section>
+
+    <section id="tab-ar-kit" class="panel">
+      <p class="hint">Put a full set together. Type or pick a piece for each slot to see the protection on each part of your body, the temperatures every piece handles, your storage, the cheapest total and the shops that sell everything. Your kit is saved in this browser.</p>
+      <div class="form kit-form">
+        <label>Helmet<input id="kit-helmet" list="kit-list-helmet" type="search" autocomplete="off" placeholder="any helmet…"><datalist id="kit-list-helmet"></datalist></label>
+        <label>Core (torso)<input id="kit-core" list="kit-list-core" type="search" autocomplete="off" placeholder="any core…"><datalist id="kit-list-core"></datalist></label>
+        <label>Arms<input id="kit-arms" list="kit-list-arms" type="search" autocomplete="off" placeholder="any arms…"><datalist id="kit-list-arms"></datalist></label>
+        <label>Legs<input id="kit-legs" list="kit-list-legs" type="search" autocomplete="off" placeholder="any legs…"><datalist id="kit-list-legs"></datalist></label>
+        <label>Backpack<input id="kit-backpack" list="kit-list-backpack" type="search" autocomplete="off" placeholder="any backpack…"><datalist id="kit-list-backpack"></datalist></label>
+        <label>Undersuit<input id="kit-undersuit" list="kit-list-undersuit" type="search" autocomplete="off" placeholder="any undersuit…"><datalist id="kit-list-undersuit"></datalist></label>
+        <label>Buy in
+          <select id="kit-system"><option value="">All systems</option><option>Stanton</option><option>Pyro</option><option>Nyx</option></select>
+        </label>
+        <label class="check"><input id="kit-sold" type="checkbox" checked> Suggest pieces sold in shops only</label>
+        <button id="kit-clear" type="button">Clear kit</button>
+      </div>
+      <div id="kit-body"></div>
+    </section>
+
+    <section id="tab-ar-guide" class="panel guide">
+      <p class="hint">How armour works in Star Citizen, and how to choose it. The numbers in the Armor List come from the game files and can change with each patch.</p>
+      <div class="steps-grid">
+        <div class="step-card">
+          <h3>The pieces</h3>
+          <ul>
+            <li><b>Undersuit.</b> Worn under everything. With a helmet, it keeps you alive in space. It gives a little protection where you wear no armour.</li>
+            <li><b>Helmet.</b> Protects your head and gives you air. Flight and racing helmets are light; combat helmets protect more.</li>
+            <li><b>Core (torso).</b> The main piece. It holds most of your magazines and grenades and decides which backpacks you can wear.</li>
+            <li><b>Arms and legs.</b> Protect your limbs. Legs often add storage.</li>
+            <li><b>Backpack.</b> The most storage, and room for a primary weapon. Heavy backpacks only fit medium or heavy cores.</li>
+          </ul>
+        </div>
+        <div class="step-card">
+          <h3>Light, medium or heavy</h3>
+          <ul>
+            <li><b>Light.</b> Least protection, but you move and sprint more freely and tire less. For exploring, salvage, hauling and stealth.</li>
+            <li><b>Medium.</b> The middle ground, for most missions and bunkers.</li>
+            <li><b>Heavy.</b> The most protection, magazines and grenades, but slower and more tiring. For heavy fighting, bunkers and contested zones.</li>
+            <li>You can mix weights, for example a heavy core with medium arms and legs.</li>
+          </ul>
+        </div>
+        <div class="step-card">
+          <h3>Damage types</h3>
+          <ul>
+            <li><b>Physical.</b> Bullets from ballistic guns.</li>
+            <li><b>Energy.</b> Laser weapons.</li>
+            <li><b>Distortion, thermal and biochemical.</b> Special weapons, fire and hazards.</li>
+            <li><b>Stun and impact.</b> Non-lethal weapons, and falls and crashes.</li>
+            <li>"40% less" means you take 60% of the damage on that part of your body. Each piece only protects the part it covers.</li>
+          </ul>
+        </div>
+        <div class="step-card">
+          <h3>Temperature and radiation</h3>
+          <ul>
+            <li>Every piece has the coldest and hottest temperature it handles. Outside that range you start to freeze or overheat.</li>
+            <li>The Kit Builder shows the range every piece of your kit handles, and which piece limits it.</li>
+            <li>Cold: icy moons and planets such as microTech. Heat: deserts and hot moons such as Daymar or Aberdeen.</li>
+            <li>Radiation builds up in some areas. A higher REM value lets you stay longer, and the clear rate is how fast it goes away.</li>
+          </ul>
+        </div>
+        <div class="step-card">
+          <h3>Storage and carrying</h3>
+          <ul>
+            <li>Storage is in µSCU (1,000 µSCU = 1K µSCU). A medpen or a magazine takes a little, a backpack holds the most.</li>
+            <li>"Carries" counts the spare magazines, grenades, gadgets and weapons you can attach to the piece itself, ready to use.</li>
+            <li>Signature: a high EM value makes you easier to spot on scanners.</li>
+          </ul>
+        </div>
+        <div class="step-card">
+          <h3>Getting armour</h3>
+          <ul>
+            <li><b>Shops.</b> The Armor List shows every shop that sells each piece, with the price players report on UEX. Prices change, so check how old the report is.</li>
+            <li><b>Loot.</b> Most armour can also be looted from enemies, bunkers and wrecks. Pieces marked "lootable" can drop.</li>
+            <li><b>Crafting.</b> Pieces marked "craftable" have a blueprint.</li>
+            <li>When you die you can lose what you wore. Keep a spare kit at your home location, and don't spend everything on one set.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+    </div>
+
     <!-- Tools -->
     <div id="page-tools" class="page">
     <nav class="sub-nav">
@@ -999,13 +1124,14 @@
     <p>This is an unofficial Star Citizen fansite, not affiliated with the Cloud Imperium group of companies. All content on this site not authored by its host or users are property of their respective owners.</p>
   </footer>
 
-  <script src="i18n.js?v=9"></script>
+  <script src="i18n.js?v=10"></script>
   <script src="shape.js?v=19"></script>
-  <script src="app.js?v=28"></script>
+  <script src="app.js?v=29"></script>
   <script src="salvage.js?v=22"></script>
   <script src="ships.js?v=5"></script>
   <script src="loadout.js?v=2"></script>
   <script src="finder.js?v=2"></script>
+  <script src="armor.js?v=1"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=1"></script>
   <script src="mining.js?v=1"></script>

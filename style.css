@@ -511,3 +511,21 @@ details.duel .card { flex: 1 1 240px; }
 .fd-shops li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fd-shops li.dim { color: var(--muted); }
 .badge.good-badge { border-color: var(--good); }
+
+/* Armor */
+.ar-detail { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 18px; white-space: normal; margin-bottom: 14px; }
+@media (max-width: 1100px) { .ar-detail { grid-template-columns: 1fr; } }
+.ar-detail h3 { margin: 0 0 8px; font-size: 14px; }
+.ar-pros, .ar-cons, .ar-notes { margin: 0 0 12px; padding-left: 20px; line-height: 1.6; font-size: 14px; }
+.ar-pros li::marker { content: '+  '; color: var(--good); font-weight: 700; }
+.ar-cons li::marker { content: '−  '; color: var(--bad); font-weight: 700; }
+.ar-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+.ar-facts dt { color: var(--muted); }
+.ar-facts dd { margin: 0; }
+.ar-add:disabled { opacity: 1; cursor: default; border-color: var(--good); color: var(--good); }
+.kit-form input.invalid { border-color: var(--bad); }
+#kit-body h3 { font-size: 15px; margin: 16px 0 8px; }
+#kit-body .table-wrap { margin-top: 12px; }
+/* Keep the open piece on screen when the table scrolls sideways on a phone. */
+.ar-wrap { position: sticky; left: 12px; max-width: calc(100vw - 72px); white-space: normal; }
+@media (min-width: 1100px) { .ar-wrap { max-width: none; position: static; } }
