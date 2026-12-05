@@ -19,7 +19,7 @@ let arStats = null;  // per slot: sorted values, to say how a piece compares
 
 const arPrefs = (() => { try { return JSON.parse(localStorage.getItem(ARMOR_PREFS_KEY)) || {}; } catch { return {}; } })();
 let kit = (() => { try { return JSON.parse(localStorage.getItem(KIT_KEY)) || {}; } catch { return {}; } })();
-const AR_FILTERS = ['ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
+const AR_FILTERS = ['ar-colour', 'ab-colour', 'ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
 
 function saveArmorPrefs() {
   const p = {};
@@ -127,6 +127,57 @@ function armorProsCons(a) {
   return { pros, cons };
 }
 
+// ---------- Colours: read from the piece's name ("ADP Core Aqua" is blue) ----------
+
+const AR_COLOURS = [
+  { id: 'black', label: 'Black', css: '#1a1a1a', words: ['black', 'jet', 'onyx', 'obsidian', 'raven', 'midnight', 'nightveil', 'shadow', 'shadowflux', 'blackheart', 'night'] },
+  { id: 'white', label: 'White', css: '#f2f2f2', words: ['white', 'whiteout', 'arctic', 'snow', 'ivory', 'pearl', 'frost', 'rime'] },
+  { id: 'grey', label: 'Grey', css: '#8a8f96', words: ['grey', 'gray', 'steel', 'ashen', 'ash', 'smoke', 'smokescreen', 'graphite', 'charcoal', 'gunmetal', 'slate', 'iron', 'storm'] },
+  { id: 'red', label: 'Red', css: '#c62828', words: ['red', 'alert', 'maroon', 'cherry', 'crimson', 'scarlet', 'ruby', 'redshift', 'blood', 'cardinal'] },
+  { id: 'orange', label: 'Orange', css: '#ef6c00', words: ['orange', 'sienna', 'amber', 'rust', 'copper', 'terracotta', 'heatwave'] },
+  { id: 'yellow', label: 'Yellow', css: '#f9c80e', words: ['yellow', 'sunstone', 'sun', 'daystar'] },
+  { id: 'green', label: 'Green', css: '#3d8b37', words: ['green', 'seagreen', 'olive', 'forest', 'moss', 'emerald', 'lime', 'jungle', 'envy', 'mire'] },
+  { id: 'blue', label: 'Blue', css: '#1e6fd9', words: ['blue', 'aqua', 'twilight', 'navy', 'cobalt', 'azure', 'teal', 'cyan', 'neptune', 'tsunami', 'icefall', 'iceflow', 'ice'] },
+  { id: 'purple', label: 'Purple', css: '#7b3fbf', words: ['purple', 'violet', 'imperial', 'magenta', 'plum', 'amethyst'] },
+  { id: 'pink', label: 'Pink', css: '#e75b9c', words: ['pink', 'rose', 'blossom', 'heartthrob', 'lovestruck'] },
+  { id: 'brown', label: 'Brown and tan', css: '#8d6e4b', words: ['brown', 'tan', 'desert', 'sand', 'khaki', 'earthwork', 'terrene', 'outcrop', 'mocha', 'coyote', 'sandhawk', 'autumn'] },
+  { id: 'gold', label: 'Gold', css: '#c9a227', words: ['gold', 'gild', 'golden', 'brass'] },
+  { id: 'silver', label: 'Silver', css: '#c0c6cc', words: ['silver', 'platinum', 'chrome', 'quicksilver'] },
+  { id: 'camo', label: 'Camo', css: 'linear-gradient(135deg, #4b5320 0 33%, #8d6e4b 33% 66%, #2f3a1f 66%)', words: ['camo', 'woodland', 'digital'] },
+];
+const AR_COLOUR_WORD = new Map();
+AR_COLOURS.forEach((c) => c.words.forEach((w) => AR_COLOUR_WORD.set(w, c.id)));
+const arColourCache = new Map();
+
+// The colour a name ends with: the last word that is a colour ("Snow Camo" is camo); for "Yellow/Black", the first one.
+function colourOf(name) {
+  if (arColourCache.has(name)) return arColourCache.get(name);
+  let found = null;
+  const words = name.toLowerCase().replace(/[()"]/g, '').split(/\s+/);
+  for (let i = words.length - 1; i >= 0 && !found; i--) {
+    for (const part of words[i].split('/')) { if (AR_COLOUR_WORD.has(part)) { found = AR_COLOUR_WORD.get(part); break; } }
+  }
+  arColourCache.set(name, found);
+  return found;
+}
+const colourCss = (id) => AR_COLOURS.find((c) => c.id === id)?.css || null;
+
+// Colour buttons that set a hidden input (so the choice is saved with the other filters).
+function renderSwatches(inputId, boxId) {
+  const v = $(inputId).value;
+  $(boxId).innerHTML = `<button type="button" class="sw sw-any${v ? '' : ' on'}" data-colour="" aria-pressed="${!v}" title="Any colour">Any</button>`
+    + AR_COLOURS.map((c) => `<button type="button" class="sw${v === c.id ? ' on' : ''}" data-colour="${c.id}" aria-pressed="${v === c.id}" title="${c.label}" aria-label="${c.label}" style="background:${c.css}"></button>`).join('');
+}
+function wireSwatches(inputId, boxId) {
+  $(boxId).addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-colour]');
+    if (!b) return;
+    $(inputId).value = b.dataset.colour;
+    renderSwatches(inputId, boxId);
+    $(inputId).dispatchEvent(new Event('change'));
+  });
+}
+
 function initArmorFilters() {
   const systems = [...new Set(Object.values(arData.terminals).map((t) => t.sys).filter(Boolean))].sort();
   $('ar-system').innerHTML = '<option value="">All systems</option>' + systems.map((s) => `<option>${esc(s)}</option>`).join('');
@@ -138,6 +189,8 @@ function initArmorFilters() {
     if (typeof v === 'boolean') el.checked = v;
     else if (el.tagName !== 'SELECT' || [...el.options].some((o) => o.value === v)) el.value = v;
   }
+  renderSwatches('ar-colour', 'ar-colours');
+  renderSwatches('ab-colour', 'ab-colours');
   formatMoneyInput($('ab-budget'));
   fillKitLists();
 }
@@ -156,11 +209,13 @@ function armorList() {
   const words = $('ar-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const slot = $('ar-slot').value;
   const cls = $('ar-class').value;
+  const colour = $('ar-colour').value;
   const sys = $('ar-system').value;
   const sold = $('ar-sold').checked;
   return arData.armor.map((a) => ({ a, buy: arBuy(a, sys), sell: arSell(a, sys) })).filter(({ a, buy }) => {
     if (slot && a.p !== slot) return false;
     if (cls && a.w !== cls) return false;
+    if (colour && colourOf(a.n) !== colour) return false;
     if (sold && !buy.length) return false;
     const hay = `${a.n} ${a.mk || ''} ${a.k || ''} ${AR_SLOTS[a.p]}`.toLowerCase();
     return words.every((w) => hay.includes(w));
@@ -431,13 +486,14 @@ const abSetKey = (a) => a.n.replace(/\b(Core|Arms|Legs|Helmet|Backpack|Undersuit
 
 // Best kit for the goal, within the budget, buying in the given shops (a price function per piece).
 function abBuild(goal, weightPick, budget, priceOf) {
+  const abColour = $('ab-colour').value;
   const cands = {};
   for (const slot of Object.keys(AR_SLOTS)) {
     cands[slot] = arData.armor.filter((a) => {
       if (a.p !== slot) return false;
       if (AB_ARMOR_SLOTS.includes(slot) && weightPick && (a.w === 'Super heavy' ? 'Heavy' : a.w) !== weightPick && !(slot === 'helmet' && a.w === 'Flight' && weightPick === 'Light')) return false;
       return priceOf(a) != null;
-    }).map((a) => ({ a, p: priceOf(a), s: abScoreOf(a, goal) * (goal.slots?.[slot] ?? AB_SLOT_WEIGHT[slot]) - (a.b?.length ? 0 : 0.15) }));
+    }).map((a) => ({ a, p: priceOf(a), s: abScoreOf(a, goal) * (goal.slots?.[slot] ?? AB_SLOT_WEIGHT[slot]) - (a.b?.length ? 0 : 0.15) + (abColour && colourOf(a.n) === abColour ? 0.12 : 0) }));
     // The backpack can be left out.
     if (slot === 'backpack') cands[slot].push({ a: null, p: 0, s: 0 });
   }
@@ -543,6 +599,7 @@ function abWhy(a) {
 
 let arSets = null;      // [{ key, name, pieces: { core, arms, legs, helmet?, backpack? }, w, mk }]
 let abSetsShown = 24;
+const abVariant = {}; // model -> the colour version picked on its card
 const abScoreCache = new Map();
 Object.entries(AB_GOALS).forEach(([k, g]) => { g.id = k; });
 const abScoreOf = (a, goal) => {
@@ -569,6 +626,26 @@ function buildSets() {
     if (!g.core || !g.arms || !g.legs) continue;
     const name = g.core.n.replace(/\s*\bCore\b\s*/i, ' ').replace(/\s+/g, ' ').trim();
     arSets.push({ key, name, pieces: g, w: g.core.w, mk: g.core.mk });
+  }
+  // The model is the name without its colour or edition ("ADP Aqua" and "ADP Crusader Edition" are both ADP):
+  // the longest start of the name that is another set's name, or that two sets share.
+  const names = new Set(arSets.map((x) => x.name));
+  const starts = new Map();
+  for (const x of arSets) {
+    const t = x.name.split(' ');
+    for (let k = 1; k < t.length; k++) { const p = t.slice(0, k).join(' '); starts.set(p, (starts.get(p) || 0) + 1); }
+  }
+  for (const x of arSets) {
+    const t = x.name.split(' ');
+    x.model = x.name;
+    for (let k = t.length - 1; k >= 1; k--) {
+      const p = t.slice(0, k).join(' ');
+      const last = t[k - 1].toLowerCase();
+      if (/^(dark|light|bright|deep|pale)$/.test(last) || AR_COLOUR_WORD.has(last)) continue; // "ADP Dark" isn't a model
+      if (names.has(p) || starts.get(p) >= 2) { x.model = p; break; }
+    }
+    x.variant = x.name.slice(x.model.length).trim() || 'Standard';
+    x.colour = colourOf(x.name);
   }
 }
 
@@ -617,26 +694,49 @@ function renderSets() {
   if (!arData) { box.innerHTML = ''; return; }
   if (!arSets) buildSets();
   const ch = setChoices();
+  const colour = $('ab-colour').value;
   const words = $('ab-set-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const list = arSets.filter((set) => {
+  const opts = arSets.filter((set) => {
     if (ch.weightPick && (set.w === 'Super heavy' ? 'Heavy' : set.w) !== ch.weightPick) return false;
     const hay = `${set.name} ${set.mk || ''} ${set.w || ''}`.toLowerCase();
     return words.every((w) => hay.includes(w));
-  }).map((set) => setOption(set, ch)).filter(Boolean)
-    .sort((x, y) => y.score - x.score || x.cost - y.cost);
-  $('ab-sets-summary').textContent = `${fmt(list.length)} set${list.length === 1 ? '' : 's'}`;
-  if (!list.length) {
-    box.innerHTML = '<p class="empty">No set fits these choices. Try another weight or tick "Include armour you can\'t buy".</p>';
+  }).map((set) => setOption(set, ch)).filter(Boolean);
+
+  // One card per model, with its colours: the one you picked, else the best one (in the chosen colour).
+  const models = new Map();
+  for (const o of opts) {
+    if (!models.has(o.set.model)) models.set(o.set.model, []);
+    models.get(o.set.model).push(o);
+  }
+  const cards = [];
+  for (const [model, vs] of models) {
+    vs.sort((x, y) => y.score - x.score || x.cost - y.cost);
+    const fits = colour ? vs.filter((o) => o.set.colour === colour) : vs;
+    if (!fits.length) continue;
+    const picked = fits.find((o) => o.set.key === abVariant[model]) || fits[0];
+    cards.push({ model, vs, o: picked });
+  }
+  cards.sort((x, y) => y.o.score - x.o.score || x.o.cost - y.o.cost);
+
+  $('ab-sets-summary').textContent = `${fmt(cards.length)} set${cards.length === 1 ? '' : 's'} · ${fmt(colour ? opts.filter((o) => o.set.colour === colour).length : opts.length)} colour versions`;
+  if (!cards.length) {
+    box.innerHTML = `<p class="empty">${colour ? 'No set in this colour fits these choices. Try another colour, or "Any".' : 'No set fits these choices. Try another weight or tick "Include armour you can\'t buy".'}</p>`;
     return;
   }
-  box.innerHTML = `<div class="ab-set-grid">${list.slice(0, abSetsShown).map((o) => {
+  box.innerHTML = `<div class="ab-set-grid">${cards.slice(0, abSetsShown).map(({ model, vs, o }) => {
     const s = o.set;
     const pic = arImg(s.pieces.core, 320) || arImg(s.pieces.arms, 320);
     const over = ch.budget && o.cost > ch.budget;
+    const dots = vs.length > 1 ? `<div class="ab-colours" role="group" aria-label="Colours">${vs.map((v) => {
+      const css = colourCss(v.set.colour);
+      return `<button type="button" class="sw-dot${v === o ? ' on' : ''}${css ? '' : ' unknown'}" data-model="${esc(model)}" data-set="${esc(v.set.key)}" aria-pressed="${v === o}" title="${esc(v.set.variant)}" aria-label="${esc(v.set.variant)}"${css ? ` style="background:${css}"` : ''}>${css ? '' : esc(v.set.variant.charAt(0))}</button>`;
+    }).join('')}</div>` : '';
     return `<div class="ab-set">
       ${pic ? `<img class="ab-set-pic" src="${esc(pic)}" alt="${esc(s.name)}" loading="lazy" onerror="this.remove()">` : '<div class="ab-set-pic ar-nopic"></div>'}
       <div class="ab-set-body">
-        <h4>${esc(s.name)}</h4>
+        <h4>${esc(model)}</h4>
+        <div class="sub">${esc(s.variant)}${vs.length > 1 ? ` · <span>${vs.length} colours</span>` : ''}</div>
+        ${dots}
         <div class="sub">${esc([s.w, s.mk].filter(Boolean).join(' · '))}</div>
         <div class="ab-set-pieces">${o.all.map((a) => arPic(a, 120, 'ar-thumb')).join('')}</div>
         <div class="ab-set-stats">
@@ -650,7 +750,7 @@ function renderSets() {
       </div>
     </div>`;
   }).join('')}</div>
-  ${list.length > abSetsShown ? `<div class="form" style="margin-top:12px"><button id="ab-sets-more" type="button">Show more sets (${list.length - abSetsShown} left)</button></div>` : ''}`;
+  ${cards.length > abSetsShown ? `<div class="form" style="margin-top:12px"><button id="ab-sets-more" type="button">Show more sets (${cards.length - abSetsShown} left)</button></div>` : ''}`;
 }
 
 // A set's pieces, plus the best undersuit (and a backpack) for the job with what's left of the budget.
@@ -738,6 +838,11 @@ $('ar-table').addEventListener('click', (e) => {
   $('ar-pager-top').scrollIntoView({ block: 'start' });
 }));
 
+wireSwatches('ar-colour', 'ar-colours');
+wireSwatches('ab-colour', 'ab-colours');
+$('ar-colour').addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } });
+$('ab-colour').addEventListener('change', () => { saveArmorPrefs(); if (arData) { abSetsShown = 24; renderSets(); if (kit._auto && !kit._auto.set) autoBuild(); } });
+
 let arTyping = null;
 $('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }, 150); });
 ['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; renderArmor(); saveArmorPrefs(); } }));
@@ -757,6 +862,8 @@ $('kit-system').addEventListener('change', () => { if (arData) { saveArmorPrefs(
 $('ab-sets').addEventListener('click', (e) => {
   const use = e.target.closest('.ab-use');
   if (use) { saveArmorPrefs(); useSet(use.dataset.set); return; }
+  const dot = e.target.closest('.sw-dot');
+  if (dot) { abVariant[dot.dataset.model] = dot.dataset.set; renderSets(); return; }
   if (e.target.closest('#ab-sets-more')) { abSetsShown += 24; renderSets(); }
 });
 let abTyping = null;
