@@ -980,15 +980,14 @@ $('ar-table').addEventListener('click', (e) => {
   }
   const go = e.target.closest('.ar-goto');
   if (go) {
-    arSetOnly = go.dataset.set;
+    arEnterSet(go.dataset.set);
     arOpen = go.dataset.piece;
-    arPage = 0;
     renderArmor();
     document.querySelector('#ar-table tr.selected')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
     return;
   }
   const show = e.target.closest('.ar-show-set');
-  if (show) { arSetOnly = show.dataset.set; arPage = 0; renderArmor(); $('ar-setbar').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+  if (show) { arEnterSet(show.dataset.set); renderArmor(); $('ar-setbar').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   const build = e.target.closest('.ar-build-set');
   if (build) { arBuildWithSet(build.dataset.set); return; }
   if (e.target.closest('a, button')) return;
@@ -1016,11 +1015,34 @@ $('ar-table').addEventListener('click', (e) => {
   }
 });
 
+// Going into a set from the list remembers where you were (the open set or piece, the page, the scroll),
+// and adds a step to the browser history, so "Back" (the button or the browser's) brings you back there.
+let arReturn = null;
+function arEnterSet(key) {
+  if (!arSetOnly) {
+    arReturn = { open: arOpen, page: arPage, y: window.scrollY };
+    window.history.pushState({ arSet: key }, '', location.href);
+  }
+  arSetOnly = key;
+  arPage = 0;
+}
+function arLeaveSet() {
+  const back = arReturn || { open: null, page: 0, y: null };
+  arReturn = null;
+  arSetOnly = null;
+  arOpen = back.open;
+  arPage = back.page;
+  renderArmor();
+  if (back.y != null) window.scrollTo(0, back.y);
+  else $('ar-summary').scrollIntoView({ block: 'start' });
+}
 $('ar-setbar').addEventListener('click', (e) => {
   if (!e.target.closest('.ar-back')) return;
-  arSetOnly = null;
-  arOpen = null;
-  renderArmor();
+  if (window.history.state?.arSet) window.history.back(); // the popstate below goes back to where you were
+  else arLeaveSet();
+});
+window.addEventListener('popstate', () => {
+  if (arSetOnly && !window.history.state?.arSet && location.hash.startsWith('#/armor/list')) arLeaveSet();
 });
 $('ar-views').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-view]');
@@ -1045,12 +1067,12 @@ $('ar-views').addEventListener('click', (e) => {
 
 wireSwatches('ar-colour', 'ar-colours');
 wireSwatches('ab-colour', 'ab-colours');
-$('ar-colour').addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } });
+$('ar-colour').addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; arReturn = null; renderArmor(); saveArmorPrefs(); } });
 $('ab-colour').addEventListener('change', () => { saveArmorPrefs(); if (arData) { abSetsShown = 24; renderSets(); if (kit._auto && !kit._auto.set) autoBuild(); } });
 
 let arTyping = null;
-$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } }, 150); });
-['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; renderArmor(); saveArmorPrefs(); } }));
+$('ar-search').addEventListener('input', () => { clearTimeout(arTyping); arTyping = setTimeout(() => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; arReturn = null; renderArmor(); saveArmorPrefs(); } }, 150); });
+['ar-slot', 'ar-class', 'ar-system', 'ar-sold'].forEach((id) => $(id).addEventListener('change', () => { if (arData) { arOpen = null; arPage = 0; arSetOnly = null; arReturn = null; renderArmor(); saveArmorPrefs(); } }));
 $('ar-sort-by').addEventListener('change', () => { if (arData) { arSort = null; arPage = 0; renderArmor(); saveArmorPrefs(); } });
 
 for (const slot of Object.keys(AR_SLOTS)) {
