@@ -746,6 +746,12 @@ details.duel .card { flex: 1 1 240px; }
 .ar-how p { margin: 4px 0; }
 .ar-recipe, .ar-missions { margin: 4px 0 6px; padding-left: 20px; }
 .ar-missions li, .ar-recipe li { margin: 3px 0; }
+/* Blueprint missions (sc-craft.tools): a name line, then where it is offered, the standing it needs and where it sends you. */
+.ar-bp li { margin: 8px 0 10px; }
+.ar-bp li > .sub { line-height: 1.5; }
+.ar-bp .badge { margin-left: 4px; }
+.ar-more > summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+.ar-src { margin-top: 8px; font-size: 12px; }
 @media (max-width: 600px) {
   .ar-set-table th:nth-child(2), .ar-set-table td:nth-child(2) { display: none; }
   .ar-set-table .ar-thumb { width: 34px; height: 44px; }

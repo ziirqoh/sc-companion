@@ -392,7 +392,7 @@ function renderArmorSets(rows) {
         <td class="num">${x.cap ? arStorage(x.cap) : '—'}</td>
         <td class="num">${x.carry || '—'}</td>
         <td class="num">${x.unsold === x.pieces.length ? '<span class="muted">not sold</span>' : `${fmt(x.cost)}${x.unsold ? `<div class="sub">${x.unsold} not sold</div>` : ''}`}</td>
-        <td>${shop ? `<div>${esc(shop.n)}</div><div class="sub">sells every piece · ${fmt(x.one.sum)}</div>` : x.unsold ? '<span class="sub">loot or reward</span>' : '<span class="sub">several shops</span>'}</td>
+        <td>${shop ? `<div>${esc(shop.n)}</div><div class="sub">sells every piece · ${fmt(x.one.sum)}</div>` : x.unsold ? arSetWhere(x.pieces) : '<span class="sub">several shops</span>'}</td>
       </tr>
       ${open ? `<tr class="detail"><td colspan="${AR_SET_COLUMNS.length + 1}">${armorSetDetail(x)}</td></tr>` : ''}`;
     }).join('')}</tbody>`;
@@ -414,7 +414,7 @@ function armorSetDetail(x) {
     <div class="lo-actions">
       <button type="button" class="primary ar-build-set" data-set="${key}">Build my armour with this set</button>
       <button type="button" class="ar-show-set" data-set="${key}">Show these pieces in the list</button>
-    </div></div>`;
+    </div>${arSetHow(x.pieces)}</div>`;
 }
 
 // In a piece's details: the other pieces of its set.
@@ -531,14 +531,99 @@ function arHowToGet(a) {
       <p class="sub"><span>Use a crafting station.</span>${rc.t ? ` <span>Time:</span> <b data-no-i18n>${esc(rc.t.replace(/(\d+) hours?/, '$1 h').replace(/(\d+) minutes?/, '$1 min').replace(/(\d+) seconds?/, '$1 s'))}</b>` : ''}</p>
       <p class="sub">You need:</p>
       <ul class="ar-recipe">${rc.i.map((x) => `<li>${arAmount(x)}</li>`).join('')}</ul>
-      ${rc.d ? '<p class="sub">You have this blueprint from the start.</p>'
-        : rc.m?.length ? `<p class="sub">First get the blueprint: these missions can give it.</p>${arMissionList(rc.m)}`
-        : '<p class="sub">First get the blueprint. The game data doesn\'t say which mission gives it.</p>'}
+      ${arBlueprintHow(a)}
     </div>`);
   }
   if (a.rw?.length) parts.push(`<div class="ar-how"><h4>Mission reward</h4><p class="sub">These missions give you the piece itself:</p>${arMissionList(a.rw)}</div>`);
   if (a.loot) parts.push(`<div class="ar-how"><h4>Loot</h4><p class="sub">It can be looted in crates and lockers, from enemies, in bunkers and in derelict ships. The game files don't say exactly where.</p></div>`);
   return parts.length ? `<h3 class="ar-how-title">How to get it</h3>${parts.join('')}` : '';
+}
+
+// ---------- Blueprints: which missions give them, from sc-craft.tools ----------
+
+const AR_CT_CREDIT = '<p class="sub ar-src"><span>Blueprint missions from</span> <a href="https://sc-craft.tools" target="_blank" rel="noopener">sc-craft.tools ↗</a></p>';
+const arBpMissions = (ids) => (ids || []).map((i) => arData.ct?.missions?.[i]).filter(Boolean)
+  .sort((x, y) => (x.il || 0) - (y.il || 0) || (x.sv || 0) - (y.sv || 0) || x.t.localeCompare(y.t));
+
+// One mission: who offers it, where, the standing you need, and where it sends you.
+function arBpMissionLine(m) {
+  const kinds = (m.ak || []).map((k) => `<span>${esc(k)}</span>`).join(', ');
+  const places = m.at?.length
+    ? `<span data-no-i18n>${m.at.map(esc).join('; ')}</span>${m.atn > m.at.length ? ` <span>+${m.atn - m.at.length} more</span>` : ''}`
+    : kinds;
+  return `<li><b data-no-i18n>${esc(m.t)}</b>${m.g ? ` <span class="sub">· <span data-no-i18n>${esc(m.g)}</span></span>` : ''}${m.k ? ` <span class="sub">· <span data-no-i18n>${esc(m.k)}</span></span>` : ''}${m.il ? ' <span class="badge bad">Illegal</span>' : ''}${m.ch ? ` <span class="badge warn">${m.ch}% chance</span>` : ''}
+    ${m.o?.length ? `<div class="sub"><span>Offered in:</span> <span data-no-i18n>${m.o.map(esc).join('; ')}</span></div>` : ''}
+    ${m.st ? `<div class="sub"><span>Standing needed:</span> <b data-no-i18n>${esc(m.st)}</b></div>` : ''}
+    ${places ? `<div class="sub"><span>Takes you to:</span> ${places}</div>` : ''}</li>`;
+}
+// The easiest missions first; past the first few, the rest open on demand.
+function arBpMissionList(ids) {
+  const ms = arBpMissions(ids);
+  const first = ms.slice(0, 4);
+  const rest = ms.slice(4);
+  return `<ul class="ar-missions ar-bp">${first.map(arBpMissionLine).join('')}</ul>
+    ${rest.length ? `<details class="ar-more"><summary>Show ${rest.length} more missions</summary><ul class="ar-missions ar-bp">${rest.map(arBpMissionLine).join('')}</ul></details>` : ''}`;
+}
+
+// Where the blueprint comes from: sc-craft.tools first (missions, places, standing), else the wiki's mission list.
+function arBlueprintHow(a) {
+  const bp = a.bp || {};
+  if (bp.d || a.rc?.d) return '<p class="sub">You have this blueprint from the start.</p>';
+  if (bp.m?.length) return `<p class="sub">First get the blueprint: completing one of these missions can give it.</p>${arBpMissionList(bp.m)}${AR_CT_CREDIT}`;
+  if (bp.ev?.length) return `<p class="sub">First get the blueprint: an event gives it.</p><ul class="ar-missions">${bp.ev.map((e) => `<li><b data-no-i18n>${esc(e)}</b></li>`).join('')}</ul>${AR_CT_CREDIT}`;
+  if (bp.no) return `<p class="sub">No mission or event gives this blueprint in the current game, so you can't craft it for now.</p>${AR_CT_CREDIT}`;
+  if (a.rc?.m?.length) return `<p class="sub">First get the blueprint: these missions can give it.</p>${arMissionList(a.rc.m)}`;
+  return '<p class="sub">First get the blueprint. The game data doesn\'t say which mission gives it.</p>';
+}
+
+// How a piece no shop sells can be had, as one key, so pieces of a set that are got the same way are listed together.
+function arWayKey(a) {
+  const bp = a.bp || {};
+  const loot = a.loot ? '+loot' : '';
+  if (bp.m?.length) return `m:${bp.m.join(',')}${loot}`;
+  if (bp.ev?.length) return `ev:${bp.ev.join(',')}${loot}`;
+  if (bp.d || a.rc?.d) return `d${loot}`;
+  if (a.rc?.m?.length && !bp.no) return `w:${a.rc.m.join(',')}${loot}`;
+  if (a.rw?.length) return `rw:${a.rw.join(',')}${loot}`;
+  return a.loot ? 'loot' : 'none';
+}
+function arWayHtml(a) {
+  const bp = a.bp || {};
+  const lootToo = a.loot ? '<p class="sub">It can also be looted.</p>' : '';
+  if (bp.m?.length) return `<p class="sub">Craft it. First get the blueprint: completing one of these missions can give it.</p>${arBpMissionList(bp.m)}${lootToo}`;
+  if (bp.ev?.length) return `<p class="sub">Craft it. First get the blueprint: an event gives it.</p><ul class="ar-missions">${bp.ev.map((e) => `<li><b data-no-i18n>${esc(e)}</b></li>`).join('')}</ul>${lootToo}`;
+  if (bp.d || a.rc?.d) return `<p class="sub">Craft it: you have this blueprint from the start.</p>${lootToo}`;
+  if (a.rc?.m?.length && !bp.no) return `<p class="sub">Craft it. First get the blueprint: these missions can give it.</p>${arMissionList(a.rc.m)}${lootToo}`;
+  if (a.rw?.length) return `<p class="sub">These missions give you the piece itself:</p>${arMissionList(a.rw)}${lootToo}`;
+  if (a.loot) return `<p class="sub">Loot only: it can be looted in crates and lockers, from enemies, in bunkers and in derelict ships.</p>${bp.no ? '<p class="sub">Its blueprint exists, but nothing gives it in the current game.</p>' : ''}`;
+  return `<p class="sub">No shop sells it, and no mission, event or loot is known to give it.</p>${bp.no ? '<p class="sub">Its blueprint exists, but nothing gives it in the current game.</p>' : ''}`;
+}
+// In an open set: how to get each piece no shop sells, pieces got the same way together.
+function arSetHow(pieces) {
+  const unsold = pieces.filter((a) => !a.b?.length);
+  if (!unsold.length) return '';
+  const groups = new Map();
+  for (const a of unsold) {
+    const k = arWayKey(a);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(a);
+  }
+  const usesCt = unsold.some((a) => a.bp?.m || a.bp?.ev || a.bp?.no);
+  return `<h3 class="ar-how-title">How to get the pieces no shop sells</h3>
+    ${[...groups.values()].map((list) => `<div class="ar-how"><h4>${list.map((a) => `<span>${AR_SLOTS[a.p]}</span>`).join(', ')}</h4>${arWayHtml(list[0])}</div>`).join('')}
+    ${usesCt ? AR_CT_CREDIT : ''}`;
+}
+// The set list's "Where" for a set with pieces no shop sells: the ways to get them (craft, loot, mission reward).
+function arSetWhere(pieces) {
+  const unsold = pieces.filter((a) => !a.b?.length);
+  const craft = (a) => a.bp?.m || a.bp?.ev || a.bp?.d || a.rc?.d || (a.rc?.m?.length && !a.bp?.no);
+  const ways = [];
+  if (unsold.some(craft)) ways.push(unsold.every((a) => a.bp?.m) ? 'craft: blueprint from missions' : 'craft');
+  if (unsold.some((a) => a.loot)) ways.push('loot');
+  if (unsold.some((a) => a.rw?.length)) ways.push('mission reward');
+  if (!ways.length) return '<span class="sub">no known way in game</span>';
+  const some = !unsold.every((a) => craft(a) || a.loot || a.rw?.length);
+  return `<span class="sub">${ways.join(' · ')}</span>${some ? '<div class="sub">some pieces: no known way</div>' : ''}`;
 }
 
 // ---------- Kit builder ----------

@@ -1,10 +1,13 @@
 // Builds data/armor.json for the Armor tab: every helmet, core (torso), arms, legs, backpack and undersuit
 // with its stats from the Star Citizen Wiki API (read from the game files), plus the in-game shops that sell it
 // and buy it back, from the UEX item prices in data/items.json. Refreshed about once a day.
+// Which missions give each blueprint comes from sc-craft.tools (sccraft.mjs).
+
+import { updateCraftTools } from './sccraft.mjs';
 
 const WIKI_API = 'https://api.star-citizen.wiki/api/v2';
 const MAX_AGE_MS = 23 * 60 * 60 * 1000;
-export const ARMOR_FORMAT = 3;
+export const ARMOR_FORMAT = 4;
 
 // Wiki item type -> our slot, and the UEX item categories for that slot (see items.json "categories").
 const SLOTS = {
@@ -186,6 +189,7 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
     let armor;
     let missions = previous?.missions || [];
     let msrc = previous?.msrc || null;
+    let ct = previous?.ct || null;
     if (previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS) {
       armor = previous.armor.map(({ b, sl, ...a }) => a);
     } else {
@@ -222,6 +226,20 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
         const old = new Map((previous?.armor || []).map((a) => [`${a.p}|${nameKey(a.n)}`, a]));
         for (const a of armor) { const o = old.get(`${a.p}|${nameKey(a.n)}`); if (o?.rc) a.rc = o.rc; if (o?.rw) a.rw = o.rw; }
       }
+      // Blueprints from sc-craft.tools: the missions that give each one, where, and the standing you need.
+      try {
+        ct = await updateCraftTools({ previous: previous?.ct, getJson, nameKey });
+      } catch (err) {
+        console.error(`sc-craft.tools blueprints failed: ${err.message}`);
+      }
+      if (ct?.bp) {
+        const no = new Set(ct.no || []);
+        for (const a of armor) {
+          const nk = nameKey(a.n);
+          if (ct.bp[nk]) a.bp = ct.bp[nk];
+          else if (no.has(nk)) a.bp = { no: 1 };
+        }
+      }
     }
 
     // Shop prices from UEX, matched by name within the same slot.
@@ -252,6 +270,7 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
       terminals: terms,
       missions,
       msrc,
+      ct,
       armor,
     };
   } catch (err) {
