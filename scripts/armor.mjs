@@ -3,11 +3,11 @@
 // and buy it back, from the UEX item prices in data/items.json. Refreshed about once a day.
 // Which missions give each blueprint comes from sc-craft.tools (sccraft.mjs).
 
-import { updateCraftTools } from './sccraft.mjs';
+import { updateCraftTools, updateCraftLoot } from './sccraft.mjs';
 
 const WIKI_API = 'https://api.star-citizen.wiki/api/v2';
 const MAX_AGE_MS = 23 * 60 * 60 * 1000;
-export const ARMOR_FORMAT = 4;
+export const ARMOR_FORMAT = 5;
 
 // Wiki item type -> our slot, and the UEX item categories for that slot (see items.json "categories").
 const SLOTS = {
@@ -79,6 +79,7 @@ function shapeArmor(it) {
   const out = {
     n: it.name.trim(),
     id: it.slug || it.uuid,
+    u: it.uuid, // game id, to look up loot places; removed before saving
     p: slot,
     w: weightClass(type || '', it.sub_type || ''),
     k: type,
@@ -190,7 +191,9 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
     let missions = previous?.missions || [];
     let msrc = previous?.msrc || null;
     let ct = previous?.ct || null;
-    if (previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS) {
+    let ltv = previous?.ltv || null;
+    const rebuilt = !(previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS);
+    if (!rebuilt) {
       armor = previous.armor.map(({ b, sl, ...a }) => a);
     } else {
       armor = [];
@@ -263,6 +266,22 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
     armor = armor.filter((a) => { const k = `${a.p}|${nameKey(a.n)}`; if (seen.has(k)) return false; seen.add(k); return true; })
       .sort((a, b) => a.n.localeCompare(b.n));
     console.log(`Armor: ${armor.length} pieces, ${matched} with shop prices.`);
+
+    // Where the lootable pieces no shop sells can be found (sc-craft.tools map, PTU build), when the stats were just re-read.
+    if (rebuilt) {
+      const keyOf = (a) => `${a.p}|${nameKey(a.n)}`;
+      const oldLoot = new Map((previous?.armor || []).filter((a) => Array.isArray(a.lt)).map((a) => [keyOf(a), a.lt]));
+      try {
+        const pieces = armor.filter((a) => a.loot && !a.b?.length && a.u).map((a) => ({ key: keyOf(a), uuid: a.u }));
+        const r = await updateCraftLoot({ pieces, previous: previous?.ltv, known: oldLoot, getJson });
+        ltv = { version: r.version, places: r.places };
+        for (const a of armor) { const lt = r.found.get(keyOf(a)); if (lt) a.lt = lt; }
+      } catch (err) {
+        console.error(`sc-craft.tools loot failed: ${err.message}`);
+        if (ltv) for (const a of armor) { const lt = oldLoot.get(keyOf(a)); if (lt) a.lt = lt; }
+      }
+    }
+    for (const a of armor) delete a.u;
     return {
       format: ARMOR_FORMAT,
       fetchedAt: previous?.format === ARMOR_FORMAT && now - previous.fetchedAt < MAX_AGE_MS ? previous.fetchedAt : now,
@@ -271,6 +290,7 @@ export async function updateArmor({ previous, items, getJson, now = Date.now() }
       missions,
       msrc,
       ct,
+      ltv,
       armor,
     };
   } catch (err) {

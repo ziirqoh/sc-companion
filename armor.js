@@ -535,9 +535,23 @@ function arHowToGet(a) {
     </div>`);
   }
   if (a.rw?.length) parts.push(`<div class="ar-how"><h4>Mission reward</h4><p class="sub">These missions give you the piece itself:</p>${arMissionList(a.rw)}</div>`);
-  if (a.loot) parts.push(`<div class="ar-how"><h4>Loot</h4><p class="sub">It can be looted in crates and lockers, from enemies, in bunkers and in derelict ships. The game files don't say exactly where.</p></div>`);
+  if (a.loot) {
+    const places = arLootList(a);
+    parts.push(`<div class="ar-how"><h4>Loot</h4>${places ? places + arLootCredit() : '<p class="sub">It can be looted in crates and lockers, from enemies, in bunkers and in derelict ships. The game files don\'t say exactly where.</p>'}</div>`);
+  }
   return parts.length ? `<h3 class="ar-how-title">How to get it</h3>${parts.join('')}` : '';
 }
+
+// ---------- Loot places, from the sc-craft.tools map (PTU test build) ----------
+
+// The kinds of place a piece can be looted in, how rare it is there, and the named places of each kind.
+function arLootList(a) {
+  const found = (a.lt || []).map(([i, rar]) => ({ pl: arData.ltv?.places?.[i], rar })).filter((x) => x.pl);
+  if (!found.length) return '';
+  return `<p class="sub">In the PTU test build, it can be looted in:</p>
+    <ul class="ar-missions ar-loot">${found.map(({ pl, rar }) => `<li><b>${esc(pl.t)}</b>${rar ? ` <span class="badge">${esc(rar)}</span>` : ''}${pl.p?.length ? `<div class="sub" data-no-i18n>${pl.p.map(esc).join('; ')}</div>` : ''}</li>`).join('')}</ul>`;
+}
+const arLootCredit = () => `<p class="sub ar-src"><span>Loot places from</span> <a href="https://sc-craft.tools/map" target="_blank" rel="noopener">sc-craft.tools ↗</a> <span data-no-i18n>(${esc((arData.ltv?.version || '').replace(/^PTU-([\d.]+)-.*$/, 'PTU $1'))})</span></p>`;
 
 // ---------- Blueprints: which missions give them, from sc-craft.tools ----------
 
@@ -579,23 +593,23 @@ function arBlueprintHow(a) {
 // How a piece no shop sells can be had, as one key, so pieces of a set that are got the same way are listed together.
 function arWayKey(a) {
   const bp = a.bp || {};
-  const loot = a.loot ? '+loot' : '';
+  const loot = a.loot ? `+loot${JSON.stringify(a.lt || [])}` : '';
   if (bp.m?.length) return `m:${bp.m.join(',')}${loot}`;
   if (bp.ev?.length) return `ev:${bp.ev.join(',')}${loot}`;
   if (bp.d || a.rc?.d) return `d${loot}`;
   if (a.rc?.m?.length && !bp.no) return `w:${a.rc.m.join(',')}${loot}`;
   if (a.rw?.length) return `rw:${a.rw.join(',')}${loot}`;
-  return a.loot ? 'loot' : 'none';
+  return a.loot ? `loot${JSON.stringify(a.lt || [])}` : 'none';
 }
 function arWayHtml(a) {
   const bp = a.bp || {};
-  const lootToo = a.loot ? '<p class="sub">It can also be looted.</p>' : '';
+  const lootToo = a.loot ? `<p class="sub">It can also be looted.</p>${arLootList(a)}` : '';
   if (bp.m?.length) return `<p class="sub">Craft it. First get the blueprint: completing one of these missions can give it.</p>${arBpMissionList(bp.m)}${lootToo}`;
   if (bp.ev?.length) return `<p class="sub">Craft it. First get the blueprint: an event gives it.</p><ul class="ar-missions">${bp.ev.map((e) => `<li><b data-no-i18n>${esc(e)}</b></li>`).join('')}</ul>${lootToo}`;
   if (bp.d || a.rc?.d) return `<p class="sub">Craft it: you have this blueprint from the start.</p>${lootToo}`;
   if (a.rc?.m?.length && !bp.no) return `<p class="sub">Craft it. First get the blueprint: these missions can give it.</p>${arMissionList(a.rc.m)}${lootToo}`;
   if (a.rw?.length) return `<p class="sub">These missions give you the piece itself:</p>${arMissionList(a.rw)}${lootToo}`;
-  if (a.loot) return `<p class="sub">Loot only: it can be looted in crates and lockers, from enemies, in bunkers and in derelict ships.</p>${bp.no ? '<p class="sub">Its blueprint exists, but nothing gives it in the current game.</p>' : ''}`;
+  if (a.loot) return `${arLootList(a) || '<p class="sub">Loot only: it can be looted in crates and lockers, from enemies, in bunkers and in derelict ships.</p>'}${bp.no ? '<p class="sub">Its blueprint exists, but nothing gives it in the current game.</p>' : ''}`;
   return `<p class="sub">No shop sells it, and no mission, event or loot is known to give it.</p>${bp.no ? '<p class="sub">Its blueprint exists, but nothing gives it in the current game.</p>' : ''}`;
 }
 // In an open set: how to get each piece no shop sells, pieces got the same way together.
@@ -611,7 +625,7 @@ function arSetHow(pieces) {
   const usesCt = unsold.some((a) => a.bp?.m || a.bp?.ev || a.bp?.no);
   return `<h3 class="ar-how-title">How to get the pieces no shop sells</h3>
     ${[...groups.values()].map((list) => `<div class="ar-how"><h4>${list.map((a) => `<span>${AR_SLOTS[a.p]}</span>`).join(', ')}</h4>${arWayHtml(list[0])}</div>`).join('')}
-    ${usesCt ? AR_CT_CREDIT : ''}`;
+    ${usesCt ? AR_CT_CREDIT : ''}${unsold.some((a) => a.lt?.length) ? arLootCredit() : ''}`;
 }
 // The set list's "Where" for a set with pieces no shop sells: the ways to get them (craft, loot, mission reward).
 function arSetWhere(pieces) {

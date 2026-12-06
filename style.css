@@ -752,6 +752,8 @@ details.duel .card { flex: 1 1 240px; }
 .ar-bp .badge { margin-left: 4px; }
 .ar-more > summary { display: inline-flex; align-items: center; min-height: 40px; cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
 .ar-src { margin-top: 8px; font-size: 12px; }
+.ar-loot li { margin: 6px 0 8px; }
+.ar-loot .badge { margin-left: 4px; }
 @media (max-width: 600px) {
   .ar-set-table th:nth-child(2), .ar-set-table td:nth-child(2) { display: none; }
   .ar-set-table .ar-thumb { width: 34px; height: 44px; }

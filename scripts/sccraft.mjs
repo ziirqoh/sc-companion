@@ -159,3 +159,69 @@ export async function updateCraftTools({ previous, getJson, nameKey }) {
   console.log(`Blueprints: ${Object.keys(bp).length} you can get, ${no.length} you can't, ${missions.length} missions (sc-craft.tools, ${version}, ${details.size} blueprint pages read).`);
   return { version, missions, bp, no };
 }
+
+// ---------- Loot: where a piece can be found, from the sc-craft.tools map ----------
+// The map only exists for the PTU test build, so this says where loot is in that build, not in the live game.
+// One request per piece; done again only when the map's version changes (new pieces are looked up as they appear).
+
+const MAP_DATA = 'https://sc-craft.tools/map-data';
+
+// Named places of one kind, from the map's places: a numbered series reads as one entry ("Farro Data Center (10) · Pyro IV").
+function placeNames(keys, objects) {
+  const byKey = new Map(objects.map((o) => [o.key, o]));
+  const where = (o) => byKey.get(o.surface_body)?.name || (o.system ? o.system[0].toUpperCase() + o.system.slice(1) : null);
+  const series = new Map();
+  for (const o of keys.map((k) => byKey.get(k))) {
+    if (!o?.name || !o.system) continue; // templates and unnamed places
+    const at = where(o);
+    const words = o.name.split(' ');
+    const stem = words.length > 1 ? words.slice(0, -1).join(' ') : o.name;
+    const k = `${stem}|${at}`;
+    if (!series.has(k)) series.set(k, { stem, at, names: [] });
+    series.get(k).names.push(o.name);
+  }
+  return [...series.values()].map((s) => {
+    const name = s.names.length > 1 ? `${s.stem} (${s.names.length})` : s.names[0];
+    return s.at ? `${name} · ${s.at}` : name;
+  });
+}
+
+// `pieces`: [{ key, uuid }] to look up. `known`: Map key -> loot found by the previous run (same map version only).
+// Returns { version, places: [{ s, t, p }], found: Map key -> [[place index, rarity], …] } — an empty list means no loot.
+export async function updateCraftLoot({ pieces, previous, known, getJson, maxRequests = 1500 }) {
+  const maps = await getJson(`${BASE}/map`);
+  const version = maps?.[0]?.version;
+  if (!version) throw new Error('sc-craft.tools: no map version');
+  const same = previous?.version === version;
+  const places = same ? [...(previous.places || [])] : [];
+  const index = new Map(places.map((p, i) => [p.s, i]));
+  const found = new Map(same ? known : []);
+  const todo = pieces.filter((p) => !found.has(p.key)).slice(0, maxRequests);
+  let objects = null; // the map's places, read once if a new kind of place turns up
+  let failed = 0;
+  for (const p of todo) {
+    try {
+      const d = await getJson(`${BASE}/map/${encodeURIComponent(version)}/loot/item/${encodeURIComponent(p.uuid)}`);
+      const lt = [];
+      for (const g of d.groups || []) {
+        const keys = [...(d.poi_keys?.[g.location_type] || [])].sort();
+        const sig = `${g.location_type}|${keys.join(',')}`;
+        if (!index.has(sig)) {
+          if (keys.length && !objects) objects = (await getJson(`${MAP_DATA}/${encodeURIComponent(version)}/map.json`)).objects || [];
+          index.set(sig, places.length);
+          places.push({ s: sig, t: g.label || g.location_type, p: keys.length ? placeNames(keys, objects) : [] });
+        }
+        lt.push([index.get(sig), g.rarity_label || g.rarity || null]);
+      }
+      found.set(p.key, lt);
+    } catch (err) {
+      if (/HTTP 404/.test(err.message)) found.set(p.key, []); // "No loot"
+      else failed++;
+    }
+    await pause(250);
+  }
+  if (failed > Math.max(5, todo.length / 10)) throw new Error(`loot: ${failed} of ${todo.length} requests failed`);
+  const withLoot = [...found.values()].filter((x) => x.length).length;
+  console.log(`Loot: ${todo.length} pieces looked up (${failed} failed), ${withLoot} of ${found.size} with loot places (sc-craft.tools map ${version}).`);
+  return { version, places, found };
+}
