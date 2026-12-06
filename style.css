@@ -35,7 +35,7 @@
   --s6: #5be59d; --s6-bg: #164030;
   --s7: #3ddc84; --s7-bg: #0f4a33;
 
-  --width: 1440px;
+  --width: 1840px;
   --side-w: 272px;
   --main-pad: 32px;
   --radius: 14px;
@@ -208,6 +208,9 @@ footer p { max-width: 1040px; margin: 0 0 8px; }
 
 .scrim { position: fixed; inset: 0; z-index: 55; background: rgba(3, 7, 12, .6); backdrop-filter: blur(2px); }
 
+/* Laptop screens: a little less margin around the page. */
+@media (max-width: 1500px) { :root { --main-pad: 24px; } }
+
 /* Below 1024 px the sidebar slides in from the left. */
 @media (max-width: 1023px) {
   :root { --side-w: 0px; }
@@ -339,9 +342,26 @@ h2 small { font-family: var(--body); font-weight: 400; font-size: 13px; }
 
 /* ---------- tables ---------- */
 .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+/* A table wider than its space fades out on the side that has more columns (classes set by shell.js),
+   so it is clear the table scrolls sideways even when its scrollbar is far down the page. */
+.table-wrap.more-right, .plan.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to right, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); }
+.table-wrap.more-left, .plan.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to left, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); }
+.table-wrap.more-left.more-right, .plan.more-left.more-right { -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, .12), #000 72px, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); mask-image: linear-gradient(to right, rgba(0, 0, 0, .12), #000 72px, #000 calc(100% - 72px), rgba(0, 0, 0, .12)); }
+/* An open ship or armor piece is already fitted to the visible width: don't dim its edge. */
+.table-wrap:is(.more-left, .more-right):has(.ship-detail, .ar-wrap) { -webkit-mask-image: none; mask-image: none; }
 table { border-collapse: collapse; width: 100%; background: var(--panel); }
-th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th { background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 12.5px; letter-spacing: .02em; position: sticky; top: 0; border-bottom-color: var(--line-strong); }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 12.5px; position: sticky; top: 0; border-bottom-color: var(--line-strong); }
+/* Headers and name/place cells may wrap when a table is short of room, so every column stays in view.
+   Columns only wrap when the table would not fit otherwise. Not on phones: a table scrolls sideways
+   there anyway, and one-line rows show more of it. */
+@media (min-width: 761px) {
+  th { white-space: normal; }
+  td:has(> .loc), td:has(> .sub), td:has(> .ar-name), td:has(> .badge), td.loc, td.sub { white-space: normal; }
+  td > .loc, td > .sub, .ar-name > div { min-width: 9em; }
+}
+/* Laptop screens: snugger cells, so a wide table keeps more of its columns in view. */
+@media (max-width: 1500px) { th, td { padding: 9px 10px; } }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tbody tr { transition: background .12s; }
 tbody tr:hover { background: var(--hover); }
@@ -526,7 +546,7 @@ h4.leg:first-child { margin-top: 0; }
 .combo-list li.none { cursor: default; color: var(--muted); }
 
 /* ---------- salvage ---------- */
-.material-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.material-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
 .material-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
 .material-card h3 { margin: 0 0 2px; font-size: 15px; }
 .material-card h3 .badge { font-size: 12px; vertical-align: middle; }
@@ -571,7 +591,6 @@ ol.steps li { margin-bottom: 6px; }
 
 /* ---------- ships database ---------- */
 #sh-summary { margin: 0 0 10px; }
-#sh-table td { white-space: nowrap; }
 #sh-table td .sub { white-space: normal; max-width: 220px; }
 .ship-detail { white-space: normal; }
 .ship-head { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 16px; }

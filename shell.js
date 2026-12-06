@@ -198,6 +198,39 @@
   }));
   window.addEventListener('trade-ready', countAll); // the saved settings are in place (app.js)
 
+  // ---------- wide tables ----------
+  // Mark a table that runs past its box on the right or left; style.css fades that edge.
+  const WIDE = '.table-wrap, .plan';
+  function markScroll(wrap) {
+    const room = wrap.scrollWidth - wrap.clientWidth;
+    const x = Math.abs(wrap.scrollLeft);
+    wrap.classList.toggle('more-right', room > 1 && x < room - 1);
+    wrap.classList.toggle('more-left', room > 1 && x > 1);
+  }
+  // Watch each box and its table: either one changing size (new rows, a wider column, a page shown) re-checks it.
+  const sizes = new ResizeObserver((entries) => entries.forEach((e) => {
+    const wrap = e.target.closest(WIDE);
+    if (wrap) markScroll(wrap);
+  }));
+  const watched = new WeakSet();
+  function watchTables(root) {
+    const wraps = [...(root.matches?.(WIDE) ? [root] : []), ...root.querySelectorAll(WIDE)];
+    for (const wrap of wraps) {
+      if (watched.has(wrap)) continue;
+      watched.add(wrap);
+      sizes.observe(wrap);
+      const table = wrap.querySelector(':scope > table');
+      if (table) sizes.observe(table);
+    }
+  }
+  watchTables(document);
+  // Some tools build their tables later (ship loadouts, armor kits, ship stores).
+  new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => { if (n.nodeType === 1) watchTables(n); })))
+    .observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('scroll', (e) => {
+    if (e.target.matches?.(WIDE)) markScroll(e.target);
+  }, true);
+
   // ---------- on every page change ----------
   function onRoute() {
     remember();
