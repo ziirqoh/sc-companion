@@ -1955,6 +1955,28 @@ const STRINGS = [
   ['e.g. 2400', 'ex. 2400', 'z. B. 2400', 'p. ej. 2400'],
   ['{n} cSCU = {n2} SCU of {0}: a 100 % yield would give {n3} SCU worth {n4} aUEC.', '{n} cSCU = {n2} SCU de {0} : un rendement de 100 % donnerait {n3} SCU valant {n4} aUEC.', '{n} cSCU = {n2} SCU {0}: Bei 100 % Ausbeute wären es {n3} SCU im Wert von {n4} aUEC.', '{n} cSCU = {n2} SCU de {0}: un rendimiento del 100 % daría {n3} SCU por valor de {n4} aUEC.'],
 
+  // Armor: Mission Blueprints
+  ['Mission Blueprints', 'Plans de missions', 'Missions-Baupläne', 'Planos de misiones'],
+  ['Every mission that can give you an armour blueprint, and the armour it gives.', 'Chaque mission qui peut vous donner un plan d’armure, et l’armure qu’elle donne.', 'Jede Mission, die dir einen Rüstungsbauplan geben kann, und die Rüstung, die sie gibt.', 'Cada misión que puede darte un plano de armadura, y la armadura que da.'],
+  ['Complete the mission to get the blueprint, then craft the armour at a crafting station as often as you like.', 'Terminez la mission pour obtenir le plan, puis fabriquez l’armure à un poste de fabrication autant de fois que vous voulez.', 'Schließe die Mission ab, um den Bauplan zu bekommen, und stelle die Rüstung dann so oft du willst an einer Fertigungsstation her.', 'Completa la misión para obtener el plano y luego fabrica la armadura en una estación de fabricación tantas veces como quieras.'],
+  ['Click a piece to see it in the Armor List.', 'Cliquez sur une pièce pour la voir dans la liste des armures.', 'Klicke auf ein Teil, um es in der Rüstungsliste zu sehen.', 'Haz clic en una pieza para verla en la lista de armaduras.'],
+  ['mission, giver or armour…', 'mission, donneur ou armure…', 'Mission, Auftraggeber oder Rüstung…', 'misión, contratista o armadura…'],
+  ['Mission giver', 'Donneur de mission', 'Auftraggeber', 'Contratista'],
+  ['Offered in', 'Proposée dans', 'Angeboten in', 'Ofrecida en'],
+  ['Armour weight', 'Poids de l’armure', 'Rüstungsgewicht', 'Peso de la armadura'],
+  ['Easiest first', 'Les plus faciles d’abord', 'Die einfachsten zuerst', 'Las más fáciles primero'],
+  ['Most blueprints', 'Le plus de plans', 'Die meisten Baupläne', 'Más planos'],
+  ['Mission name', 'Nom de la mission', 'Missionsname', 'Nombre de la misión'],
+  ['Legal missions only', 'Missions légales uniquement', 'Nur legale Missionen', 'Solo misiones legales'],
+  ['Everyone', 'Tous', 'Alle', 'Todos'],
+  ['{n} missions', '{n} missions', '{n} Missionen', '{n} misiones'],
+  ['blueprints for {n} armour pieces', 'plans pour {n} pièces d’armure', 'Baupläne für {n} Rüstungsteile', 'planos para {n} piezas de armadura'],
+  ['No mission matches. Try fewer words or another filter.', 'Aucune mission ne correspond. Essayez moins de mots ou un autre filtre.', 'Keine Mission passt. Versuche weniger Wörter oder einen anderen Filter.', 'Ninguna misión coincide. Prueba menos palabras u otro filtro.'],
+  ['No mission data yet.', 'Pas encore de données de missions.', 'Noch keine Missionsdaten.', 'Aún no hay datos de misiones.'],
+  ['Blueprints it can give ({n})', 'Plans qu’elle peut donner ({n})', 'Baupläne, die sie geben kann ({n})', 'Planos que puede dar ({n})'],
+  ['Show {n} more sets', 'Voir {n} ensembles de plus', '{n} weitere Sets zeigen', 'Ver {n} conjuntos más'],
+  ['Show more missions ({n} left)', 'Voir plus de missions ({n} restantes)', 'Mehr Missionen zeigen (noch {n})', 'Ver más misiones (quedan {n})'],
+
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],
   ['Against', 'Contre', 'Gegen', 'Contra'],

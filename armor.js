@@ -19,7 +19,7 @@ let arStats = null;  // per slot: sorted values, to say how a piece compares
 
 const arPrefs = (() => { try { return JSON.parse(localStorage.getItem(ARMOR_PREFS_KEY)) || {}; } catch { return {}; } })();
 let kit = (() => { try { return JSON.parse(localStorage.getItem(KIT_KEY)) || {}; } catch { return {}; } })();
-const AR_FILTERS = ['ar-view', 'ar-colour', 'ab-colour', 'ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
+const AR_FILTERS = ['bm-giver', 'bm-system', 'bm-class', 'bm-sort', 'ar-view', 'ar-colour', 'ab-colour', 'ar-search', 'ar-slot', 'ar-class', 'ar-system', 'ar-sort-by', 'ab-for', 'ab-weight', 'ab-budget', 'kit-system'];
 
 function saveArmorPrefs() {
   const p = {};
@@ -27,6 +27,7 @@ function saveArmorPrefs() {
   p['ar-sold'] = $('ar-sold').checked;
   p['ab-one'] = $('ab-one').checked;
   p['ab-loot'] = $('ab-loot').checked;
+  p['bm-legal'] = $('bm-legal').checked;
   try { localStorage.setItem(ARMOR_PREFS_KEY, JSON.stringify(p)); } catch {}
 }
 const saveKit = () => { try { localStorage.setItem(KIT_KEY, JSON.stringify(kit)); } catch {} };
@@ -640,6 +641,101 @@ function arSetWhere(pieces) {
   return `<span class="sub">${ways.join(' · ')}</span>${some ? '<div class="sub">some pieces: no known way</div>' : ''}`;
 }
 
+// ---------- Mission Blueprints: every mission that gives armour blueprints, and what it gives ----------
+
+let bmIndex = null;  // mission index (in arData.ct.missions) -> the pieces whose blueprint it gives
+let bmShown = 20;
+function bmBuild() {
+  bmIndex = new Map();
+  for (const a of arData.armor) {
+    for (const i of a.bp?.m || []) {
+      if (!bmIndex.has(i)) bmIndex.set(i, []);
+      bmIndex.get(i).push(a);
+    }
+  }
+}
+// "Pyro: Bloom, Monox" -> "Pyro"
+const bmSys = (x) => String(x).split(':')[0].trim();
+
+function bmInitFilters() {
+  const ms = [...bmIndex.keys()].map((i) => arData.ct.missions[i]).filter(Boolean);
+  const givers = [...new Set(ms.map((m) => m.g).filter(Boolean))].sort();
+  const systems = [...new Set(ms.flatMap((m) => (m.o || []).map(bmSys)))].sort();
+  const keep = (id) => $(id).value;
+  const g = keep('bm-giver'), s = keep('bm-system');
+  $('bm-giver').innerHTML = '<option value="">Everyone</option>' + givers.map((x) => `<option>${esc(x)}</option>`).join('');
+  $('bm-system').innerHTML = '<option value="">All systems</option>' + systems.map((x) => `<option>${esc(x)}</option>`).join('');
+  $('bm-class').innerHTML = '<option value="">All weights</option>' + AR_CLASSES.map((c) => `<option>${c}</option>`).join('');
+  for (const [id, v] of [['bm-giver', g || arPrefs['bm-giver']], ['bm-system', s || arPrefs['bm-system']], ['bm-class', arPrefs['bm-class']]]) {
+    if (v && [...$(id).options].some((o) => o.value === v)) $(id).value = v;
+  }
+}
+
+function renderBpMissions() {
+  const box = $('bm-list');
+  if (!arData) { box.innerHTML = `<p class="empty">${arError ? "Couldn't load the armor list. Try again later." : 'Loading armor…'}</p>`; return; }
+  if (!arData.ct?.missions?.length) { box.innerHTML = '<p class="empty">No mission data yet.</p>'; $('bm-summary').textContent = ''; return; }
+  if (!bmIndex) { bmBuild(); bmInitFilters(); }
+  if (!arSets) buildSets();
+  const words = $('bm-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const giver = $('bm-giver').value, system = $('bm-system').value, cls = $('bm-class').value;
+  const legal = $('bm-legal').checked, sort = $('bm-sort').value;
+
+  const cards = [];
+  for (const [i, all] of bmIndex) {
+    const m = arData.ct.missions[i];
+    if (!m || (giver && m.g !== giver) || (system && !(m.o || []).some((x) => bmSys(x) === system)) || (legal && m.il)) continue;
+    let pieces = cls ? all.filter((a) => (a.w === 'Super heavy' ? 'Heavy' : a.w) === cls || a.w === cls) : all;
+    const missionText = `${m.t} ${m.g || ''} ${m.k || ''}`.toLowerCase();
+    if (words.length && !words.every((w) => missionText.includes(w))) {
+      pieces = pieces.filter((a) => words.every((w) => `${a.n} ${a.mk || ''}`.toLowerCase().includes(w)));
+    }
+    if (!pieces.length) continue;
+    cards.push({ i, m, pieces });
+  }
+  const by = {
+    easy: (x, y) => (x.m.il || 0) - (y.m.il || 0) || (x.m.sv || 0) - (y.m.sv || 0) || y.pieces.length - x.pieces.length,
+    most: (x, y) => y.pieces.length - x.pieces.length || (x.m.sv || 0) - (y.m.sv || 0),
+    name: (x, y) => x.m.t.localeCompare(y.m.t),
+  };
+  cards.sort(by[sort] || by.easy);
+  const total = new Set(cards.flatMap((c) => c.pieces.map((a) => a.key))).size;
+  $('bm-summary').textContent = `${fmt(cards.length)} missions · blueprints for ${fmt(total)} armour pieces`;
+  if (!cards.length) { box.innerHTML = '<p class="empty">No mission matches. Try fewer words or another filter.</p>'; return; }
+
+  box.innerHTML = `<div class="bm-grid">${cards.slice(0, bmShown).map(bmCard).join('')}</div>
+    ${cards.length > bmShown ? `<div class="form" style="margin-top:12px"><button id="bm-more" type="button">Show more missions (${cards.length - bmShown} left)</button></div>` : ''}
+    ${AR_CT_CREDIT}`;
+}
+
+// One mission: who offers it, where, what you need, and the armour blueprints it can give, by set.
+function bmCard({ m, pieces }) {
+  const groups = new Map();
+  for (const a of pieces) {
+    const set = arSetOf(a);
+    const k = set ? set.key : `piece:${a.key}`;
+    if (!groups.has(k)) groups.set(k, { set, list: [] });
+    groups.get(k).list.push(a);
+  }
+  const order = Object.keys(AR_SLOTS);
+  const sets = [...groups.values()].map((g) => ({ ...g, list: g.list.sort((x, y) => order.indexOf(x.p) - order.indexOf(y.p)) }))
+    .sort((x, y) => y.list.length - x.list.length || (x.set?.name || x.list[0].n).localeCompare(y.set?.name || y.list[0].n));
+  const shown = sets.slice(0, 6), rest = sets.slice(6);
+  const setHtml = ({ set, list }) => `<div class="bm-set">
+      <div class="bm-thumbs">${list.map((a) => `<button type="button" class="bm-piece" data-piece="${esc(a.key)}" data-set="${esc(set?.key || '')}" title="${esc(a.n)}">${arPic(a, 120, 'ar-thumb')}</button>`).join('')}</div>
+      <div><div class="loc" data-no-i18n>${esc(set ? set.name : list[0].n)}</div><div class="sub">${list.map((a) => `<span>${AR_SLOTS[a.p]}</span>`).join(', ')}${list[0].w ? ` · <span>${esc(list[0].w)}</span>` : ''}</div></div>
+    </div>`;
+  return `<div class="bm-card">
+    <div class="bm-head"><h3 data-no-i18n>${esc(m.t)}</h3>${m.il ? ' <span class="badge bad">Illegal</span>' : ''}${m.ch ? ` <span class="badge warn">${m.ch}% chance</span>` : ''}</div>
+    <div class="sub">${[m.g && `<span data-no-i18n>${esc(m.g)}</span>`, m.k && `<span data-no-i18n>${esc(m.k)}</span>`].filter(Boolean).join(' · ')}</div>
+    ${m.o?.length ? `<div class="sub"><span>Offered in:</span> <span data-no-i18n>${m.o.map(esc).join(', ')}</span></div>` : ''}
+    ${m.st ? `<div class="sub"><span>Standing needed:</span> <b data-no-i18n>${esc(m.st)}</b></div>` : ''}
+    <h4 class="bm-gives">Blueprints it can give (${pieces.length})</h4>
+    ${shown.map(setHtml).join('')}
+    ${rest.length ? `<details class="ar-more"><summary>Show ${rest.length} more sets</summary>${rest.map(setHtml).join('')}</details>` : ''}
+  </div>`;
+}
+
 // ---------- Kit builder ----------
 
 function fillKitLists() {
@@ -1089,6 +1185,7 @@ function useSet(key) {
 
 function renderArmorPage() {
   if (location.hash.startsWith('#/armor/kit')) { renderKit(); renderSets(); }
+  else if (location.hash.startsWith('#/armor/missions')) renderBpMissions();
   else renderArmor();
 }
 
@@ -1173,6 +1270,7 @@ $('ar-setbar').addEventListener('click', (e) => {
 });
 window.addEventListener('popstate', () => {
   if (arSetOnly && !window.history.state?.arSet && location.hash.startsWith('#/armor/list')) arLeaveSet();
+  else if (arSetOnly && !location.hash.startsWith('#/armor/list')) { arSetOnly = null; arReturn = null; arOpen = null; } // Back out of the list (to Mission Blueprints)
 });
 $('ar-views').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-view]');
@@ -1235,6 +1333,26 @@ $('kit-clear').addEventListener('click', () => {
   kit = {};
   saveKit();
   if (arData) { fillKitLists(); renderKit(); }
+});
+
+// Mission Blueprints: filters, more missions, and a piece opens in the Armor List (with its set).
+['bm-giver', 'bm-system', 'bm-class', 'bm-legal', 'bm-sort'].forEach((id) => $(id).addEventListener('change', () => { bmShown = 20; saveArmorPrefs(); if (arData) renderBpMissions(); }));
+let bmTyping = null;
+$('bm-search').addEventListener('input', () => { clearTimeout(bmTyping); bmTyping = setTimeout(() => { bmShown = 20; if (arData) renderBpMissions(); }, 150); });
+$('bm-list').addEventListener('click', (e) => {
+  if (e.target.closest('#bm-more')) { bmShown += 20; renderBpMissions(); return; }
+  const b = e.target.closest('.bm-piece');
+  if (!b || !arData) return;
+  arSetOnly = null;
+  arReturn = null;
+  if (b.dataset.set) arSetOnly = b.dataset.set;
+  else { $('ar-search').value = arData.byKey.get(b.dataset.piece)?.n || ''; $('ar-view').value = ''; }
+  arOpen = b.dataset.piece;
+  arPage = 0;
+  // A history step marked as a set, so the set view's popstate check doesn't clear it; Back returns here.
+  window.history.pushState(b.dataset.set ? { arSet: b.dataset.set } : null, '', '#/armor/list');
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  setTimeout(() => document.querySelector('#ar-table tr.selected')?.scrollIntoView({ block: 'start' }), 60);
 });
 
 function armorFromHash() {

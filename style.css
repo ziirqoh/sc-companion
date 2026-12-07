@@ -886,3 +886,14 @@ details.more-options[open] > summary::before { transform: rotate(90deg); }
 .rg-explain li { margin: 4px 0; }
 .cscu-note { margin: 0 0 12px; }
 .cscu-note b { margin-right: 6px; }
+.bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.bm-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.bm-head h3 { margin: 0; font-size: 16px; }
+.bm-gives { margin: 10px 0 4px; font-size: 13px; }
+.bm-set { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.bm-thumbs { display: flex; gap: 4px; flex: none; }
+.bm-piece { padding: 0; min-height: 0; height: auto; border: 0; background: none; cursor: pointer; border-radius: 6px; }
+.bm-piece:hover .ar-thumb, .bm-piece:focus-visible .ar-thumb { outline: 2px solid var(--accent); }
+.bm-piece .ar-thumb { width: 36px; height: 46px; }
+@media (max-width: 480px) { .bm-grid { grid-template-columns: 1fr; } }
