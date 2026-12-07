@@ -1104,7 +1104,7 @@ const STRINGS = [
     'Wähle das Erz, das du raffinieren willst. Du siehst, welche Raffinerie den größten Ausbeutebonus dafür gibt. Dann trage das Angebot ein, das dir das Raffinerieterminal für jede Methode zeigt (Ausbeute, Kosten und Zeit), um zu sehen, welche insgesamt und pro Stunde am meisten bringt.',
     'Elige el mineral que quieres refinar. Verás qué refinería da el mayor bonus de rendimiento. Luego escribe la oferta que el terminal de la refinería muestra para cada método (rendimiento, coste y tiempo) para ver cuál da más dinero, en total y por hora.'],
   ['Ore to refine', 'Minerai à raffiner', 'Zu raffinierendes Erz', 'Mineral a refinar'],
-  ['Raw SCU (optional)', 'SCU brut (facultatif)', 'Roh-SCU (optional)', 'SCU en bruto (opcional)'],
+  ['Raw amount in cSCU (optional)', 'Quantité brute en cSCU (facultatif)', 'Rohmenge in cSCU (optional)', 'Cantidad en bruto en cSCU (opcional)'],
   ['Refineries for this ore', 'Raffineries pour ce minerai', 'Raffinerien für dieses Erz', 'Refinerías para este mineral'],
   ['· biggest yield bonus first', '· plus gros bonus de rendement d’abord', '· größter Ausbeutebonus zuerst', '· mayor bonus de rendimiento primero'],
   ['Yield bonus for {0}', 'Bonus de rendement pour {0}', 'Ausbeutebonus für {0}', 'Bonus de rendimiento para {0}'],
@@ -1122,7 +1122,7 @@ const STRINGS = [
   ['Method', 'Méthode', 'Methode', 'Método'],
   ['Yield', 'Rendement', 'Ausbeute', 'Rendimiento'],
   ['Speed', 'Vitesse', 'Geschwindigkeit', 'Velocidad'],
-  ['Quoted yield (SCU)', 'Rendement du devis (SCU)', 'Angebotene Ausbeute (SCU)', 'Rendimiento ofertado (SCU)'],
+  ['Quoted yield (cSCU)', 'Rendement du devis (cSCU)', 'Angebotene Ausbeute (cSCU)', 'Rendimiento ofertado (cSCU)'],
   ['Quoted cost (aUEC)', 'Coût du devis (aUEC)', 'Angebotene Kosten (aUEC)', 'Coste ofertado (aUEC)'],
   ['Time (h : min)', 'Durée (h : min)', 'Zeit (h : min)', 'Tiempo (h : min)'],
   ['Value refined', 'Valeur raffinée', 'Wert raffiniert', 'Valor refinado'],
@@ -1133,7 +1133,7 @@ const STRINGS = [
   ['Expensive', 'Cher', 'Teuer', 'Caro'],
   ['Slow', 'Lent', 'Langsam', 'Lento'],
   ['Fast', 'Rapide', 'Schnell', 'Rápido'],
-  ['Quoted yield for {0}', 'Rendement du devis pour {0}', 'Angebotene Ausbeute für {0}', 'Rendimiento ofertado para {0}'],
+  ['Quoted yield in cSCU for {0}', 'Rendement du devis en cSCU pour {0}', 'Angebotene Ausbeute in cSCU für {0}', 'Rendimiento ofertado en cSCU para {0}'],
   ['Quoted cost for {0}', 'Coût du devis pour {0}', 'Angebotene Kosten für {0}', 'Coste ofertado para {0}'],
   ['Hours for {0}', 'Heures pour {0}', 'Stunden für {0}', 'Horas para {0}'],
   ['Minutes for {0}', 'Minutes pour {0}', 'Minuten für {0}', 'Minutos para {0}'],
@@ -1944,6 +1944,16 @@ const STRINGS = [
   ['The fastest', 'La plus rapide', 'Die schnellste', 'La más rápida'],
   ['The cheapest', 'La moins chère', 'Die günstigste', 'La más barata'],
   ['The most output', 'Le meilleur résultat', 'Das meiste Ergebnis', 'El máximo resultado'],
+
+  // Mining: cSCU
+  ['The refinery counts in cSCU, hundredths of an SCU.', 'La raffinerie compte en cSCU, des centièmes de SCU.', 'Die Raffinerie rechnet in cSCU, Hundertstel SCU.', 'La refinería cuenta en cSCU, centésimas de SCU.'],
+  ['A yield of 1920 cSCU is 19.2 SCU.', 'Un rendement de 1920 cSCU fait 19,2 SCU.', 'Eine Ausbeute von 1920 cSCU sind 19,2 SCU.', 'Un rendimiento de 1920 cSCU son 19,2 SCU.'],
+  ['Divide by 100 to get SCU.', 'Divisez par 100 pour obtenir des SCU.', 'Teile durch 100, um SCU zu erhalten.', 'Divide entre 100 para obtener SCU.'],
+  ['cSCU:', 'cSCU :', 'cSCU:', 'cSCU:'],
+  ['Type the yield in cSCU, as the terminal shows it.', 'Saisissez le rendement en cSCU, comme l’affiche le terminal.', 'Gib die Ausbeute in cSCU ein, so wie das Terminal sie anzeigt.', 'Escribe el rendimiento en cSCU, como lo muestra la terminal.'],
+  ['As the terminal shows it: 100 cSCU = 1 SCU', 'Comme l’affiche le terminal : 100 cSCU = 1 SCU', 'So wie das Terminal es anzeigt: 100 cSCU = 1 SCU', 'Como lo muestra la terminal: 100 cSCU = 1 SCU'],
+  ['e.g. 2400', 'ex. 2400', 'z. B. 2400', 'p. ej. 2400'],
+  ['{n} cSCU = {n2} SCU of {0}: a 100 % yield would give {n3} SCU worth {n4} aUEC.', '{n} cSCU = {n2} SCU de {0} : un rendement de 100 % donnerait {n3} SCU valant {n4} aUEC.', '{n} cSCU = {n2} SCU {0}: Bei 100 % Ausbeute wären es {n3} SCU im Wert von {n4} aUEC.', '{n} cSCU = {n2} SCU de {0}: un rendimiento del 100 % daría {n3} SCU por valor de {n4} aUEC.'],
 
   // ---------- Loadout Builder: duel ----------
   ['Duel estimate: how long to destroy another ship', 'Estimation de duel : combien de temps pour détruire un autre vaisseau', 'Duell-Schätzung: wie lange, um ein anderes Schiff zu zerstören', 'Estimación de duelo: cuánto tardas en destruir otra nave'],

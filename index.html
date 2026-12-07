@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=52">
+  <link rel="stylesheet" href="style.css?v=53">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -480,14 +480,15 @@
     </section>
 
     <section id="tab-mn-refine" class="panel">
+      <p class="note cscu-note"><b>cSCU</b> <span>The refinery counts in cSCU, hundredths of an SCU. 100 cSCU = 1 SCU. A yield of 1920 cSCU is 19.2 SCU. Divide by 100 to get SCU.</span></p>
       <p class="hint">Choose the ore you want to refine. You'll see which refinery gives the biggest yield bonus for it. Then type in the quote the refinery terminal shows you for each method (yield, cost and time) to see which one makes the most money, in total and per hour.</p>
       <p id="rf-loading" class="empty" hidden></p>
       <div class="form">
         <label class="wide">Ore to refine
           <select id="rf-ore"></select>
         </label>
-        <label>Raw SCU (optional)
-          <input id="rf-scu" type="number" min="0" step="0.01" placeholder="0">
+        <label>Raw amount in cSCU (optional)
+          <input id="rf-scu" type="number" min="0" step="any" placeholder="e.g. 2400">
         </label>
         <label>Star system
           <select id="rf-system"><option value="">All systems</option></select>
@@ -496,7 +497,7 @@
       <h2>Refineries for this ore <small class="muted">· biggest yield bonus first</small></h2>
       <div class="table-wrap"><table id="rf-table"></table></div>
       <h2>Compare the refinery's quotes</h2>
-      <p class="sub">At the refinery terminal, pick your ore and look at each method. Copy the yield, cost and time it shows into the row for that method. <span id="rf-price"></span> <span id="rf-scu-note"></span></p>
+      <p class="sub">At the refinery terminal, pick your ore and look at each method. Copy the yield, cost and time it shows into the row for that method. <span>Type the yield in cSCU, as the terminal shows it.</span> <span id="rf-price"></span> <span id="rf-scu-note"></span></p>
       <div class="table-wrap"><table id="rf-quotes"></table></div>
       <div class="form" style="margin-top:12px"><button id="rf-clear" type="button">Clear quotes</button></div>
       <p class="sub">Yield, cost and speed ratings come from UEX. A refinery job keeps running while you're offline. Collect the refined ore at the same refinery, from the terminal's Work Orders.</p>
@@ -512,6 +513,7 @@
           <li><b>Speed:</b> <span>How long the job takes. It only matters if you need the money soon. The job keeps running while you're offline, so a slow method costs you nothing if you log off or keep mining.</span></li>
           <li><b>Cost:</b> <span>The refinery bill, paid when you start the job. It's small next to the value of valuable ore, but it counts for cheap ore.</span></li>
           <li><b>Output per hour:</b> <span>Pick Medium yield and Medium speed (Electrostarolysis). For the fastest job, pick Fast (Cormack), with Low yield.</span></li>
+          <li><b>cSCU:</b> <span>The refinery counts in cSCU, hundredths of an SCU. 100 cSCU = 1 SCU. A yield of 1920 cSCU is 19.2 SCU. Divide by 100 to get SCU.</span></li>
           <li><b>Yield bonus:</b> <span>Refine at the refinery with the biggest yield bonus for your ore: it adds to every method's yield.</span></li>
         </ul>
       </div>
@@ -552,7 +554,7 @@
         <li><b>Pick a good rock.</b> Look for a high share of valuable ore. Skip rocks your laser can't break: a high mass with high resistance needs more laser power.</li>
         <li><b>Fracture.</b> Fire the laser and raise the power until the energy bar sits in the green window, then hold it there until the rock cracks. Too much power overcharges and can blow up in your face.</li>
         <li><b>Extract.</b> Aim at a fragment with good ore and switch to extraction. The ore fills your ship's hold or ore pods.</li>
-        <li><b>Refine or sell.</b> Raw ore sells at a few terminals, but refining usually pays much more. See the <a href="#/mining/refine">Refinery</a> tab and <a href="#/mining/sell">Sell Ore</a>.</li>
+        <li><b>Refine or sell.</b> Raw ore sells at a few terminals, but refining usually pays much more. See the <a href="#/mining/refine">Refinery</a> tab and <a href="#/mining/sell">Sell Ore</a>. <span>The refinery counts in cSCU, hundredths of an SCU. 100 cSCU = 1 SCU.</span></li>
       </ol>
       <h2>Make your laser better</h2>
       <ul>
@@ -1316,7 +1318,7 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=26"></script>
+  <script src="i18n.js?v=28"></script>
   <script src="shape.js?v=19"></script>
   <script src="app.js?v=32"></script>
   <script src="salvage.js?v=22"></script>
@@ -1326,7 +1328,7 @@
   <script src="armor.js?v=19"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=2"></script>
-  <script src="mining.js?v=4"></script>
+  <script src="mining.js?v=5"></script>
   <script src="items.js?v=1"></script>
   <script src="contracts.js?v=1"></script>
   <script src="a11y.js?v=2"></script>

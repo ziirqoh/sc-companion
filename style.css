@@ -884,3 +884,5 @@ details.more-options[open] > summary::before { transform: rotate(90deg); }
 .rg-explain h3 { margin: 0 0 6px; font-size: 15px; }
 .rg-explain ul { margin: 0; padding-left: 20px; }
 .rg-explain li { margin: 4px 0; }
+.cscu-note { margin: 0 0 12px; }
+.cscu-note b { margin-right: 6px; }

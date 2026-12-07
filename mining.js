@@ -16,13 +16,15 @@ function loadMiningPrefs() {
 }
 const mnPrefs = loadMiningPrefs();
 let mnRows = mnPrefs.rows || [{ cid: null, qty: 0 }];
-let mnQuotes = mnPrefs.quotes || {}; // method code -> { y, cost, h, m }
+let mnQuotes = mnPrefs.quotes || {}; // method code -> { yc, cost, h, m }, yc = yield in cSCU as the terminal shows it
+// Quotes saved before were in SCU (y): the terminal shows cSCU (1 SCU = 100 cSCU).
+for (const q of Object.values(mnQuotes)) if (q && q.y != null && q.yc == null) { q.yc = q.y === '' ? '' : String(Math.round(Number(q.y) * 10000) / 100); delete q.y; }
 
 function saveMiningPrefs() {
   const prefs = {
     rows: mnRows, quotes: mnQuotes,
     system: $('mn-system').value, age: $('mn-age').value,
-    ore: $('rf-ore').value, scu: $('rf-scu').value, rsystem: $('rf-system').value, gsystem: $('rg-system').value, ggoal: $('rg-goal').value,
+    ore: $('rf-ore').value, cscu: $('rf-scu').value, rsystem: $('rf-system').value, gsystem: $('rg-system').value, ggoal: $('rg-goal').value,
   };
   try { localStorage.setItem(MINING_PREFS_KEY, JSON.stringify(prefs)); } catch {}
 }
@@ -203,7 +205,7 @@ function renderRefinery() {
   setOptions($('rf-ore'), ores.map((c) => `<option value="${c.id}">${esc(c.name)} → ${esc(refinedOf(c.id).name)}</option>`).join(''));
   const ore = commoditiesById.get(Number($('rf-ore').value));
   const refined = ore && refinedOf(ore.id);
-  const scu = Math.max(0, Number($('rf-scu').value) || 0);
+  const scu = Math.max(0, Number($('rf-scu').value) || 0) / 100; // typed in cSCU
   const system = $('rf-system').value;
 
   // Refineries ranked by their yield bonus for this ore.
@@ -227,7 +229,7 @@ function renderRefinery() {
   const price = sell?.price || 0;
   const rows = (mnData.methods || []).map((m) => {
     const q = mnQuotes[m.c] || {};
-    const y = Number(q.y) || 0, cost = Number(q.cost) || 0;
+    const y = (Number(q.yc) || 0) / 100, cost = Number(q.cost) || 0; // y in SCU
     const mins = (Number(q.h) || 0) * 60 + (Number(q.m) || 0);
     const value = y * price;
     const profit = y ? value - cost : null;
@@ -240,12 +242,12 @@ function renderRefinery() {
     ? (sell ? `Refined <b>${esc(refined.name)}</b> sells for up to <b>${fmt(price)} aUEC / SCU</b> at ${esc(mnTerminal(sell.tid).n)} <span class="sub">(${ago(sell.at)})</span>.` : `Nobody reports buying ${esc(refined.name)}${system ? ` in ${esc(system)}` : ''}.`)
     : '';
   $('rf-quotes').innerHTML = `
-    <thead><tr><th>Method</th><th>Yield</th><th>Cost</th><th>Speed</th><th class="num">Quoted yield (SCU)</th><th class="num">Quoted cost (aUEC)</th><th>Time (h : min)</th><th class="num">Value refined</th><th class="num">Profit</th><th class="num">Profit / hour</th><th></th></tr></thead>
+    <thead><tr><th>Method</th><th>Yield</th><th>Cost</th><th>Speed</th><th class="num" title="As the terminal shows it: 100 cSCU = 1 SCU">Quoted yield (cSCU)</th><th class="num">Quoted cost (aUEC)</th><th>Time (h : min)</th><th class="num">Value refined</th><th class="num">Profit</th><th class="num">Profit / hour</th><th></th></tr></thead>
     <tbody>${rows.map((r) => `
       <tr class="${r === bestProfit ? 'top' : ''}" data-method="${esc(r.m.c)}">
         <td><div class="loc">${esc(r.m.n)}</div>${r === bestProfit ? '<div class="sub good">Most profit</div>' : ''}${r === bestRate && r !== bestProfit ? '<div class="sub good">Most profit per hour</div>' : ''}</td>
         <td>${ratingCell(r.m.y, RATING.yield, true)}</td><td>${ratingCell(r.m.cost, RATING.cost, false)}</td><td>${ratingCell(r.m.spd, RATING.speed, true)}</td>
-        <td class="num"><input class="mini" type="number" min="0" step="0.01" data-q="y" value="${esc(r.q.y ?? '')}" aria-label="Quoted yield for ${esc(r.m.n)}"></td>
+        <td class="num"><input class="mini" type="number" min="0" step="any" data-q="yc" value="${esc(r.q.yc ?? '')}" aria-label="Quoted yield in cSCU for ${esc(r.m.n)}">${r.y ? `<div class="sub">= ${fmt1(r.y, 2)} SCU</div>` : ''}</td>
         <td class="num"><input class="mini" type="number" min="0" step="1" data-q="cost" value="${esc(r.q.cost ?? '')}" aria-label="Quoted cost for ${esc(r.m.n)}"></td>
         <td><span class="hm"><input class="mini short" type="number" min="0" step="1" data-q="h" value="${esc(r.q.h ?? '')}" aria-label="Hours for ${esc(r.m.n)}"> : <input class="mini short" type="number" min="0" max="59" step="1" data-q="m" value="${esc(r.q.m ?? '')}" aria-label="Minutes for ${esc(r.m.n)}"></span></td>
         <td class="num" data-out="value">${r.y ? fmt(r.value) : '—'}</td>
@@ -253,7 +255,7 @@ function renderRefinery() {
         <td class="num" data-out="rate">${r.perHour == null ? '—' : fmt(r.perHour)}</td>
         <td>${r.mins > 0 ? `<button class="chip" data-timer="${esc(r.m.c)}" title="Start a timer for this refinery job">⏱ Timer</button>` : ''}</td>
       </tr>`).join('')}</tbody>`;
-  $('rf-scu-note').textContent = scu ? `${fmt1(scu, 2)} SCU of ${ore?.name || 'ore'}: a 100 % yield would give ${fmt1(scu, 2)} SCU worth ${fmt(scu * price)} aUEC.` : '';
+  $('rf-scu-note').textContent = scu ? `${fmt(scu * 100)} cSCU = ${fmt1(scu, 2)} SCU of ${ore?.name || 'ore'}: a 100 % yield would give ${fmt1(scu, 2)} SCU worth ${fmt(scu * price)} aUEC.` : '';
 }
 
 // ---------- Refining Guide: every ore and refinable good at once, with the method and the refinery to use ----------
@@ -353,7 +355,8 @@ function initMiningUi() {
   if (p.gsystem && systems.includes(p.gsystem)) $('rg-system').value = p.gsystem;
   if (p.ggoal && RG_GOALS[p.ggoal]) $('rg-goal').value = p.ggoal;
   if (p.age != null && [...$('mn-age').options].some((o) => o.value === p.age)) $('mn-age').value = p.age;
-  if (p.scu) $('rf-scu').value = p.scu;
+  if (p.cscu) $('rf-scu').value = p.cscu;
+  else if (p.scu) $('rf-scu').value = Math.round(Number(p.scu) * 100); // saved in SCU before
   mnUiReady = true;
 }
 
