@@ -1170,3 +1170,6 @@ showTheme();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refresh, { once: true });
 else refresh();
 setInterval(tick, 1000);
+
+// favorites.js replaces this; if that file ever fails to load, the lists still draw, just without stars.
+if (typeof favStar === 'undefined') window.favStar = () => '';
