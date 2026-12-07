@@ -30,6 +30,7 @@ A sidebar on the left lists every section (on phones and small tablets it opens 
 |---|---|
 | **Sell Ore** | Add the ore and gems you carry, raw or refined, in SCU (gems in cSCU: 0.25 SCU = 25 cSCU). It ranks the best single place to sell everything, compares that with selling each at its own best place, says when an ore can't be sold raw, and lists the best price for every ore as mined and refined. |
 | **Refinery** | Choose an ore to see each refinery's yield bonus for it, its capacity and the best place nearby to sell the refined ore. Type in the refinery terminal's quote for each method (yield, cost, time) to compare profit and profit per hour, and start a timer for the job. |
+| **Refining Guide** | Every ore at once, most valuable first: the refining method to pick (the most yield for valuable ore, a balanced one for mid-value ore, a fast one for cheap ore, with an alternative), the refinery with the biggest yield bonus for it, and what it sells for refined and raw. Filter by star system. The nine methods are listed with their yield, cost and speed and what each one is for. "Compare quotes" opens the Refinery tab with that ore picked. |
 | **Mining Guide** | Mining by hand, with a ROC or with a ship, step by step, lasers, modules and gadgets, refining and staying safe. |
 
 Refined ore prices come from the trade data. Raw ore prices, refinery yield bonuses, capacities and methods come from `data/mining.json`, which `scripts/extras.mjs` builds on every run.

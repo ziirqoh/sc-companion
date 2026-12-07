@@ -876,3 +876,5 @@ details.more-options[open] > summary::before { transform: rotate(90deg); }
   .dialog form { padding: 16px; }
   .intent { min-height: 72px; }
 }
+.rg-method { white-space: normal; min-width: 260px; }
+#rg-table td { vertical-align: top; }

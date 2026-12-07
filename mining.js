@@ -22,7 +22,7 @@ function saveMiningPrefs() {
   const prefs = {
     rows: mnRows, quotes: mnQuotes,
     system: $('mn-system').value, age: $('mn-age').value,
-    ore: $('rf-ore').value, scu: $('rf-scu').value, rsystem: $('rf-system').value,
+    ore: $('rf-ore').value, scu: $('rf-scu').value, rsystem: $('rf-system').value, gsystem: $('rg-system').value,
   };
   try { localStorage.setItem(MINING_PREFS_KEY, JSON.stringify(prefs)); } catch {}
 }
@@ -253,11 +253,67 @@ function renderRefinery() {
   $('rf-scu-note').textContent = scu ? `${fmt1(scu, 2)} SCU of ${ore?.name || 'ore'}: a 100 % yield would give ${fmt1(scu, 2)} SCU worth ${fmt(scu * price)} aUEC.` : '';
 }
 
+// ---------- Refining Guide: every ore at once, with the method and the refinery to use ----------
+
+// What an ore is worth once refined decides how to refine it: the more it's worth, the more each bit of yield pays.
+const rgBest = (list, score) => list.reduce((a, m) => (!a || score(m) > score(a) ? m : a), null);
+const rgMostYield = (ms) => rgBest(ms, (m) => m.y * 100 - m.cost * 10 + m.spd);
+const rgBalanced = (ms) => rgBest(ms.filter((m) => m.y >= 2 && m.spd >= 2), (m) => -m.cost * 10 + m.spd + m.y) || rgMostYield(ms);
+const rgFast = (ms) => rgBest(ms, (m) => m.spd * 100 - m.cost * 10 + m.y);
+const RG_TIERS = [
+  { min: 20000, label: 'Worth a lot', cls: 'good', pick: rgMostYield, why: 'Every bit of yield pays: take the method with the most yield and let it run.', alt: (ms) => rgBalanced(ms.filter((m) => m.spd >= 2)), altLabel: 'If you can\'t wait' },
+  { min: 6000, label: 'Worth a fair amount', cls: '', pick: rgBalanced, why: 'A good yield without a long wait.', alt: rgMostYield, altLabel: 'For the most yield' },
+  { min: 0, label: 'Cheap ore', cls: 'muted', pick: rgFast, why: 'A better yield adds little: refine it fast, and spend the time mining.', alt: rgBalanced, altLabel: 'For more yield' },
+];
+
+function renderRefGuide() {
+  const system = $('rg-system').value;
+  const inSys = (tid) => !system || mnTerminal(tid).sys === system;
+  const methods = mnData.methods || [];
+  const rows = refinableOres().map((c) => {
+    const ref = refinedOf(c.id);
+    const sell = oreBuyers(ref.id, inSys)[0] || null;
+    const raw = (mnData.raw || []).filter((x) => x[0] === c.id && inSys(x[2])).sort((a, b) => b[3] - a[3])[0] || null;
+    const yields = (mnData.yields || []).filter((y) => y[0] === c.id && inSys(y[1])).sort((a, b) => b[2] - a[2]);
+    const tier = sell ? RG_TIERS.find((t) => sell.price >= t.min) : null;
+    const pick = tier?.pick(methods);
+    const alt = tier?.alt(methods);
+    return { c, ref, sell, raw, refinery: yields[0] || null, tier, pick, alt: alt && alt !== pick ? alt : null };
+  }).sort((a, b) => (b.sell?.price || 0) - (a.sell?.price || 0) || a.c.name.localeCompare(b.c.name));
+
+  $('rg-summary').textContent = `${fmt(rows.length)} ores${system ? ` · prices and refineries in ${system}` : ''} · most valuable first`;
+  const RG_WORDS = { y: ['', 'Low yield', 'Medium yield', 'High yield'], cost: ['', 'Cheap', 'Medium cost', 'Expensive'], spd: ['', 'Slow', 'Medium speed', 'Fast'] };
+  const mLine = (m) => `<b>${esc(m.n)}</b> <span class="sub">· ${RG_WORDS.y[m.y]} · ${RG_WORDS.cost[m.cost]} · ${RG_WORDS.spd[m.spd]}</span>`;
+  $('rg-table').innerHTML = rows.length ? `
+    <thead><tr><th>Ore</th><th class="num">Refined sells for</th><th>Refine it with</th><th>At this refinery</th><th class="num">Raw sells for</th><th></th></tr></thead>
+    <tbody>${rows.map((r) => {
+      const st = r.sell && mnTerminal(r.sell.tid);
+      const rt = r.refinery && mnTerminal(r.refinery[1]);
+      return `<tr>
+        <td><div class="loc">${esc(r.c.name)}</div><div class="sub">→ ${esc(r.ref.name)}${r.tier ? ` · <span class="${r.tier.cls}">${r.tier.label}</span>` : ''}</div></td>
+        <td class="num">${r.sell ? `<b>${fmt(r.sell.price)}</b> / SCU<div class="sub">${esc(st.n)}</div>` : '<span class="muted">nobody buys it here</span>'}</td>
+        <td class="rg-method">${r.pick ? `<div>${mLine(r.pick)}</div><div class="sub">${r.tier.why}</div>${r.alt ? `<div class="sub">${r.tier.altLabel}: <b>${esc(r.alt.n)}</b></div>` : ''}` : '<span class="muted">—</span>'}</td>
+        <td>${rt ? `<div>${esc(rt.n)} <span class="${r.refinery[2] > 0 ? 'good' : r.refinery[2] < 0 ? 'bad' : ''}">${r.refinery[2] > 0 ? '+' : ''}${r.refinery[2]} %</span></div><div class="sub">${esc(rt.at)}</div>` : '<span class="muted">no refinery reported</span>'}</td>
+        <td class="num">${r.raw ? `${fmt(r.raw[3])} / SCU${r.sell ? `<div class="sub">refining × ${fmt1(r.sell.price / r.raw[3])}</div>` : ''}` : '<span class="muted">—</span>'}</td>
+        <td><button type="button" class="chip" data-rg-ore="${r.c.id}" title="Compare the refinery's quotes for this ore">Compare quotes →</button></td>
+      </tr>`;
+    }).join('')}</tbody>` : '<tr><td class="empty">No refinery data yet.</td></tr>';
+
+  $('rg-methods').innerHTML = `
+    <thead><tr><th>Method</th><th>Yield</th><th>Cost</th><th>Speed</th><th>Use it for</th></tr></thead>
+    <tbody>${methods.map((m) => {
+      const uses = RG_TIERS.filter((t) => t.pick(methods) === m).map((t) => t.label);
+      return `<tr><td class="loc">${esc(m.n)}</td>
+        <td>${ratingCell(m.y, RATING.yield, true)}</td><td>${ratingCell(m.cost, RATING.cost, false)}</td><td>${ratingCell(m.spd, RATING.speed, true)}</td>
+        <td>${uses.length ? uses.join(' · ') : '<span class="muted">another method does the same job better</span>'}</td></tr>`;
+    }).join('')}</tbody>`;
+}
+
 // ---------- wiring ----------
 
 function initMiningUi() {
   const systems = [...new Set(data.terminals.map((t) => t.star_system_name).filter(Boolean))].sort();
-  for (const id of ['mn-system', 'rf-system']) {
+  for (const id of ['mn-system', 'rf-system', 'rg-system']) {
     const sel = $(id);
     while (sel.options.length > 1) sel.remove(1);
     sel.insertAdjacentHTML('beforeend', systems.map((s) => `<option>${esc(s)}</option>`).join(''));
@@ -265,6 +321,7 @@ function initMiningUi() {
   const p = mnPrefs;
   if (p.system && systems.includes(p.system)) $('mn-system').value = p.system;
   if (p.rsystem && systems.includes(p.rsystem)) $('rf-system').value = p.rsystem;
+  if (p.gsystem && systems.includes(p.gsystem)) $('rg-system').value = p.gsystem;
   if (p.age != null && [...$('mn-age').options].some((o) => o.value === p.age)) $('mn-age').value = p.age;
   if (p.scu) $('rf-scu').value = p.scu;
   mnUiReady = true;
@@ -275,10 +332,10 @@ function renderMining() {
   if (!mnUiReady) initMiningUi();
   if (!mnData) {
     const msg = mnError ? "Couldn't load the mining data. Try again later." : 'Loading mining data…';
-    for (const id of ['mn-loading', 'rf-loading']) { $(id).hidden = false; $(id).textContent = msg; }
+    for (const id of ['mn-loading', 'rf-loading', 'rg-loading']) { $(id).hidden = false; $(id).textContent = msg; }
     return;
   }
-  for (const id of ['mn-loading', 'rf-loading']) $(id).hidden = true;
+  for (const id of ['mn-loading', 'rf-loading', 'rg-loading']) $(id).hidden = true;
   if (!document.querySelector('#mn-rows .crate-row') || $('mn-rows').dataset.version !== String(data.fetchedAt)) {
     $('mn-rows').dataset.version = data.fetchedAt;
     drawMiningRows();
@@ -290,6 +347,7 @@ function renderMining() {
   }
   renderSellOre();
   renderRefinery();
+  renderRefGuide();
   $('home-mining').innerHTML = miningHomeLine();
 }
 
@@ -366,6 +424,17 @@ $('rf-quotes').addEventListener('click', (e) => {
   const ore = commoditiesById.get(Number($('rf-ore').value));
   addTimer(`Refinery: ${ore ? refinedName(ore.name) : 'ore'} (${m?.n || btn.dataset.timer})`, mins); // tools.js
   location.hash = '#/tools/timers';
+});
+
+$('rg-system').addEventListener('change', () => { if (data && mnData) { renderRefGuide(); saveMiningPrefs(); } });
+// "Compare quotes": the Refinery tab, with this ore and system picked.
+$('rg-table').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rg-ore]');
+  if (!b) return;
+  $('rf-ore').value = b.dataset.rgOre;
+  $('rf-system').value = $('rg-system').value;
+  rfRedraw();
+  location.hash = '#/mining/refine';
 });
 
 function miningFromHash() {
