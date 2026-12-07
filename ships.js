@@ -133,7 +133,7 @@ function renderShips() {
       const price = cheapestBuy(s);
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-ship="${esc(s.id)}">
-        <td><div class="loc">${open ? '▾' : '▸'} ${esc(s.n)}</div><div class="sub">${esc(s.mk || '')}</div></td>
+        <td><div class="loc">${open ? '▾' : '▸'} ${esc(s.n)} ${favStar('ships', s.id, s.n)}</div><div class="sub">${esc(s.mk || '')}</div></td>
         <td><div>${esc(s.career || '—')}</div><div class="sub">${esc(s.role || '')}</div></td>
         <td>${esc(s.size || '—')}</td>
         <td class="num">${s.crew[0] == null ? dash : s.crew[1] && s.crew[1] !== s.crew[0] ? `${s.crew[0]}–${s.crew[1]}` : s.crew[0]}</td>

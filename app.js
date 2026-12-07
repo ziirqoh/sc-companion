@@ -839,7 +839,7 @@ function renderCommodities() {
       const open = openCommodity === c.id;
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-commodity="${c.id}">
-        <td><div class="loc">${open ? '▾' : '▸'} ${esc(c.name)}</div><div class="sub">${esc(c.code)}</div></td>
+        <td><div class="loc">${open ? '▾' : '▸'} ${esc(c.name)} ${favStar('commodities', c.id, c.name)}</div><div class="sub">${esc(c.code)}</div></td>
         <td>${esc(c.kind || '—')}</td>
         <td>${tags(c) || '<span class="muted">—</span>'}</td>
         <td class="num">${s.minBuy ? fmt(s.minBuy.price_buy) : '—'}</td>
@@ -983,6 +983,7 @@ function renderAll() {
   renderMining(); // mining.js
   renderContracts(); // contracts.js
   renderHome();
+  if (location.hash.startsWith('#/favorites')) renderFavs(); // favorites.js: commodities need this data
 }
 
 // ---------- Front page ----------
@@ -1040,8 +1041,8 @@ function renderHome() {
 // Tools tab-tools-<name>. The Item Finder (#/items) has a single panel, tab-items-list.
 // Ships: #/ships and #/ships/<ship id> are the database (ships.js), #/ships/finder the Ship Finder (finder.js),
 // #/ships/loadout/… the Loadout Builder (loadout.js).
-const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', armor: 'tab-ar-', tools: 'tab-tools-' };
-const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', armor: 'list', tools: 'split' };
+const SECTIONS = { trade: 'tab-', salvage: 'tab-sv-', mining: 'tab-mn-', ships: 'tab-ships-', items: 'tab-items-', armor: 'tab-ar-', tools: 'tab-tools-', favorites: 'tab-fav-' };
+const FIRST_TAB = { trade: 'sell', salvage: 'sell', mining: 'sell', armor: 'list', tools: 'split', favorites: 'all' };
 
 function route() {
   if (location.hash.length > 1 && !location.hash.startsWith('#/')) return; // in-page anchors, not pages

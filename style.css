@@ -897,3 +897,33 @@ details.more-options[open] > summary::before { transform: rotate(90deg); }
 .bm-piece:hover .ar-thumb, .bm-piece:focus-visible .ar-thumb { outline: 2px solid var(--accent); }
 .bm-piece .ar-thumb { width: 36px; height: 46px; }
 @media (max-width: 480px) { .bm-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Favorites ---------- */
+.fav-star { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 2px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; vertical-align: middle; flex: none; }
+.fav-star .icon { width: 17px; height: 17px; fill: none; }
+.fav-star:hover { color: var(--warn); background: var(--hover); }
+.fav-star.on { color: var(--warn); }
+.fav-star.on .icon { fill: currentColor; }
+.fav-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fav-hint { margin-bottom: 14px; }
+.fav-summary { margin: 0 0 6px; }
+.fav-head { margin: 22px 0 10px; font-size: 15px; }
+.fav-head:first-of-type { margin-top: 8px; }
+.fav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.fav-card { display: flex; gap: 12px; align-items: flex-start; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 12px 14px; min-width: 0; }
+.fav-card.gone { opacity: .75; }
+.fav-pic { flex: none; display: flex; align-items: center; }
+.fav-pic img { width: 92px; height: 56px; object-fit: cover; border-radius: 8px; }
+.fav-pic .ar-thumb { width: 42px; height: 54px; }
+.fav-pic .ab-set-pieces { display: flex; gap: 2px; }
+.fav-pic .ab-set-pieces .ar-thumb { width: 30px; height: 40px; }
+.fav-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.fav-open { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.fav-open .fav-title { color: var(--accent); font-weight: 600; }
+.fav-open:hover .fav-title { text-decoration: underline; }
+.fav-title { font-weight: 600; overflow-wrap: anywhere; }
+.fav-line { font-size: 13px; }
+.fav-empty { padding: 28px 20px; text-align: center; background: var(--panel); border: 1px dashed var(--line-strong); border-radius: 12px; }
+.fav-empty p { margin: 0 0 8px; }
+.fav-empty .button { margin-top: 6px; }
+@media (max-width: 640px) { .fav-grid { grid-template-columns: 1fr; } }

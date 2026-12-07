@@ -357,7 +357,7 @@ function renderArmor() {
       const shop = best && arShop(best[0]);
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-armor="${esc(a.key)}">
-        <td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(a.n)}</div><div class="sub">${esc(a.mk || '')}</div></div></div></td>
+        <td><div class="ar-name">${arPic(a, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(a.n)} ${favStar('armor', a.key, a.n)}</div><div class="sub">${esc(a.mk || '')}</div></div></div></td>
         <td>${AR_SLOTS[a.p]}${a.w ? `<div class="sub">${esc(a.w)}</div>` : ''}</td>
         <td class="num">${a.r?.ph != null ? `${a.r.ph}%` : '—'}</td>
         <td class="num">${tempText(a.t)}</td>
@@ -386,7 +386,7 @@ function renderArmorSets(rows) {
       const shop = x.one && arShop(x.one.tid);
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-armorset="${esc(s.key)}">
-        <td><div class="ar-name">${arPic(s.pieces.core, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(s.name)}</div><div class="sub">${esc([s.w, s.mk].filter(Boolean).join(' · '))}</div></div></div></td>
+        <td><div class="ar-name">${arPic(s.pieces.core, 120, 'ar-thumb')}<div><div class="loc">${open ? '▾' : '▸'} ${esc(s.name)} ${favStar('armorset', s.key, s.name)}</div><div class="sub">${esc([s.w, s.mk].filter(Boolean).join(' · '))}</div></div></div></td>
         <td><div class="ab-set-pieces">${x.pieces.map((a) => arPic(a, 120, 'ar-thumb')).join('')}</div></td>
         <td class="num">${s.pieces.core.r?.ph != null ? `${s.pieces.core.r.ph}%` : '—'}</td>
         <td class="num">${tempText(x.t)}</td>

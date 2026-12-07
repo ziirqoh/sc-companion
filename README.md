@@ -1,6 +1,6 @@
 # SC Companion
 
-A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `armor.js`, `mining.js`, `items.js`, `tools.js`, `contracts.js`, `a11y.js`, `setup.js`, `shell.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
+A free Star Citizen helper website: static files (`index.html`, `style.css`, `i18n.js`, `shape.js`, `app.js`, `salvage.js`, `ships.js`, `loadout.js`, `multisell.js`, `finder.js`, `armor.js`, `mining.js`, `items.js`, `favorites.js`, `tools.js`, `contracts.js`, `a11y.js`, `setup.js`, `shell.js`) published on GitHub Pages, plus a scheduled job that keeps the data fresh.
 
 Live site: https://ziirqoh.github.io/sc-companion/
 
@@ -40,6 +40,10 @@ Rock scan signatures are not included: no source we checked publishes them for t
 ## Item Finder
 
 The **Item Finder** (`#/items`) lists every item that players report in game shops: armour, weapons and attachments, clothing, ship components, mining heads, gadgets and more. Search, filter by kind, category and star system, and sort by price. Click an item for every shop that sells it and every shop that buys it back, with the age of each report. `scripts/extras.mjs` builds `data/items.json` about once a day from UEX. The page only downloads it when the tab is opened.
+
+## Favorites
+
+Click the ☆ star next to any armour piece or full set (Armor List), ship (Ship Database), item (Item Finder) or commodity (Commodity Guide) to add it to your favorites; click it again to remove it. The **Favorites** page (`#/favorites/...`, with the number of favorites in the menu) has a tab for **All favorites** and one each for armor, ships, items and commodities. Each favorite shows its picture, what it is and where to buy it cheapest (for commodities, the cheapest place to buy and the best place to sell); click its name to open it in its own tool, with the filters cleared so it is in the list. Favorites are saved in your browser (`localStorage`), never sent anywhere.
 
 ## Armor
 

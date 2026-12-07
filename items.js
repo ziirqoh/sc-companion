@@ -112,7 +112,7 @@ function renderItems() {
       const shop = best && itShop(best[0]);
       return `
       <tr class="clickable${open ? ' selected' : ''}" data-item="${it.i}">
-        <td><div class="loc">${open ? '▾' : '▸'} ${esc(it.n)}</div><div class="sub">${esc(it.mk || '')}</div></td>
+        <td><div class="loc">${open ? '▾' : '▸'} ${esc(it.n)} ${favStar('items', it.i, it.n)}</div><div class="sub">${esc(it.mk || '')}</div></td>
         <td>${esc(itCat(it)[1])}${itCat(it)[0] !== itCat(it)[1] ? `<div class="sub">${esc(itCat(it)[0])}</div>` : ''}</td>
         <td class="num">${it.s ? esc(it.s) : '—'}</td>
         <td class="num">${best ? fmt(best[1]) : '<span class="muted">not sold</span>'}</td>
