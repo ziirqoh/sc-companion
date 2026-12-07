@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=51">
+  <link rel="stylesheet" href="style.css?v=52">
   <script>try { var t = localStorage.getItem('sc-companion-theme'); if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
 </head>
 <body>
@@ -503,9 +503,28 @@
     </section>
 
     <section id="tab-mn-refguide" class="panel">
-      <p class="hint">How to refine every ore: the method to pick at the refinery terminal, the refinery that gives the biggest yield bonus for it, and what it sells for refined and raw. The more an ore is worth, the more a better yield pays, so valuable ore gets the high-yield methods and cheap ore the fast ones.</p>
+      <p class="hint">How to refine every ore, and the construction goods from mining and salvage (Construction Pieces, Rubble, Pebbles and Salvage, which all become Construction Materials): what to pick at the refinery terminal, the refinery that gives the biggest yield bonus, and what it sells for refined and raw. The more an ore is worth, the more a better yield pays, so valuable ore gets the high-yield methods and cheap ore the fast ones.</p>
       <p id="rg-loading" class="empty" hidden></p>
+      <div class="note rg-explain">
+        <h3>Yield, speed and cost: what to pick for the best output</h3>
+        <ul>
+          <li><b>Yield:</b> <span>How much refined material you get back from your raw load. For the most output, pick a High yield method and accept that it's Slow. Dinyx Solventation is the best of them, because it's also cheap.</span></li>
+          <li><b>Speed:</b> <span>How long the job takes. It only matters if you need the money soon. The job keeps running while you're offline, so a slow method costs you nothing if you log off or keep mining.</span></li>
+          <li><b>Cost:</b> <span>The refinery bill, paid when you start the job. It's small next to the value of valuable ore, but it counts for cheap ore.</span></li>
+          <li><b>Output per hour:</b> <span>Pick Medium yield and Medium speed (Electrostarolysis). For the fastest job, pick Fast (Cormack), with Low yield.</span></li>
+          <li><b>Yield bonus:</b> <span>Refine at the refinery with the biggest yield bonus for your ore: it adds to every method's yield.</span></li>
+        </ul>
+      </div>
       <div class="form">
+        <label>What do you want most?
+          <select id="rg-goal">
+            <option value="">It depends on what it's worth (recommended)</option>
+            <option value="yield">The most output (high yield)</option>
+            <option value="hour">Good output, not too long</option>
+            <option value="fast">As fast as possible</option>
+            <option value="cheap">The lowest cost</option>
+          </select>
+        </label>
         <label>Star system
           <select id="rg-system"><option value="">All systems</option></select>
         </label>
@@ -1297,7 +1316,7 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=24"></script>
+  <script src="i18n.js?v=26"></script>
   <script src="shape.js?v=19"></script>
   <script src="app.js?v=32"></script>
   <script src="salvage.js?v=22"></script>
@@ -1307,7 +1326,7 @@
   <script src="armor.js?v=19"></script>
   <script src="multisell.js?v=1"></script>
   <script src="tools.js?v=2"></script>
-  <script src="mining.js?v=3"></script>
+  <script src="mining.js?v=4"></script>
   <script src="items.js?v=1"></script>
   <script src="contracts.js?v=1"></script>
   <script src="a11y.js?v=2"></script>

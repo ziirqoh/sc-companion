@@ -878,3 +878,9 @@ details.more-options[open] > summary::before { transform: rotate(90deg); }
 }
 .rg-method { white-space: normal; min-width: 260px; }
 #rg-table td { vertical-align: top; }
+#rg-table .group-row th { background: var(--panel-2); text-align: left; font-size: 13px; position: static; }
+.rg-pick { font-size: 13px; }
+.rg-explain { margin-bottom: 14px; }
+.rg-explain h3 { margin: 0 0 6px; font-size: 15px; }
+.rg-explain ul { margin: 0; padding-left: 20px; }
+.rg-explain li { margin: 4px 0; }

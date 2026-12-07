@@ -22,7 +22,7 @@ function saveMiningPrefs() {
   const prefs = {
     rows: mnRows, quotes: mnQuotes,
     system: $('mn-system').value, age: $('mn-age').value,
-    ore: $('rf-ore').value, scu: $('rf-scu').value, rsystem: $('rf-system').value, gsystem: $('rg-system').value,
+    ore: $('rf-ore').value, scu: $('rf-scu').value, rsystem: $('rf-system').value, gsystem: $('rg-system').value, ggoal: $('rg-goal').value,
   };
   try { localStorage.setItem(MINING_PREFS_KEY, JSON.stringify(prefs)); } catch {}
 }
@@ -42,10 +42,12 @@ async function loadMining() {
 
 // "Iron (Ore)" and "Quantainium (Raw)" refine into "Iron" and "Quantainium".
 const refinedName = (name) => String(name || '').replace(/\s*\((Ore|Raw)\)\s*$/i, '');
+// Construction goods from salvage and mining all refine into Construction Materials.
+const rgIsConstruction = (c) => /^Construction (Pieces|Material (Rubble|Pebbles|Salvage))$/i.test(c?.name || '');
 function refinedOf(cid) {
   const c = commoditiesById.get(cid);
   if (!c) return null;
-  const target = refinedName(c.name);
+  const target = rgIsConstruction(c) ? 'Construction Materials' : refinedName(c.name);
   if (target === c.name) return null;
   return data.commodities.find((x) => x.name === target && x.id !== cid) || null;
 }
@@ -192,6 +194,7 @@ const ratingCell = (v, words, goodHigh) => `<span class="${v === 2 ? '' : (v ===
 
 function refinableOres() {
   const ids = new Set((mnData?.yields || []).map((y) => y[0]));
+  for (const c of data.commodities) if (c.is_refinable) ids.add(c.id); // refinable even when no refinery has reported a bonus
   return [...ids].map((id) => commoditiesById.get(id)).filter((c) => c && refinedOf(c.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -253,21 +256,35 @@ function renderRefinery() {
   $('rf-scu-note').textContent = scu ? `${fmt1(scu, 2)} SCU of ${ore?.name || 'ore'}: a 100 % yield would give ${fmt1(scu, 2)} SCU worth ${fmt(scu * price)} aUEC.` : '';
 }
 
-// ---------- Refining Guide: every ore at once, with the method and the refinery to use ----------
+// ---------- Refining Guide: every ore and refinable good at once, with the method and the refinery to use ----------
 
-// What an ore is worth once refined decides how to refine it: the more it's worth, the more each bit of yield pays.
+// What a good is worth once refined decides how to refine it: the more it's worth, the more each bit of yield pays.
 const rgBest = (list, score) => list.reduce((a, m) => (!a || score(m) > score(a) ? m : a), null);
 const rgMostYield = (ms) => rgBest(ms, (m) => m.y * 100 - m.cost * 10 + m.spd);
 const rgBalanced = (ms) => rgBest(ms.filter((m) => m.y >= 2 && m.spd >= 2), (m) => -m.cost * 10 + m.spd + m.y) || rgMostYield(ms);
 const rgFast = (ms) => rgBest(ms, (m) => m.spd * 100 - m.cost * 10 + m.y);
+const rgCheap = (ms) => rgBest(ms, (m) => -m.cost * 100 + m.y * 10 + m.spd);
 const RG_TIERS = [
   { min: 20000, label: 'Worth a lot', cls: 'good', pick: rgMostYield, why: 'Every bit of yield pays: take the method with the most yield and let it run.', alt: (ms) => rgBalanced(ms.filter((m) => m.spd >= 2)), altLabel: 'If you can\'t wait' },
   { min: 6000, label: 'Worth a fair amount', cls: '', pick: rgBalanced, why: 'A good yield without a long wait.', alt: rgMostYield, altLabel: 'For the most yield' },
-  { min: 0, label: 'Cheap ore', cls: 'muted', pick: rgFast, why: 'A better yield adds little: refine it fast, and spend the time mining.', alt: rgBalanced, altLabel: 'For more yield' },
+  { min: 0, label: 'Cheap', cls: 'muted', pick: rgFast, why: 'A better yield adds little: refine it fast, and spend the time mining.', alt: rgBalanced, altLabel: 'For more yield' },
+];
+// What you want most: chosen at the top of the tab ("" = depends on what the good is worth).
+const RG_GOALS = {
+  yield: { pick: rgMostYield, why: 'The most refined SCU from your load: high yield, however long it takes.' },
+  hour: { pick: rgBalanced, why: 'Good output without a long wait: medium yield and speed.' },
+  fast: { pick: rgFast, why: 'Back in your hold soonest: the fastest method, with less yield.' },
+  cheap: { pick: rgCheap, why: 'The smallest refinery bill.' },
+};
+const RG_WORDS = { y: ['', 'Low yield', 'Medium yield', 'High yield'], cost: ['', 'Cheap', 'Medium cost', 'Expensive'], spd: ['', 'Slow', 'Medium speed', 'Fast'] };
+const RG_KINDS = [
+  { id: 'ore', label: 'Ores and minerals', test: (c) => !rgIsConstruction(c) },
+  { id: 'cm', label: 'Construction and salvage', test: (c) => rgIsConstruction(c) },
 ];
 
 function renderRefGuide() {
   const system = $('rg-system').value;
+  const goal = RG_GOALS[$('rg-goal').value] || null;
   const inSys = (tid) => !system || mnTerminal(tid).sys === system;
   const methods = mnData.methods || [];
   const rows = refinableOres().map((c) => {
@@ -275,37 +292,49 @@ function renderRefGuide() {
     const sell = oreBuyers(ref.id, inSys)[0] || null;
     const raw = (mnData.raw || []).filter((x) => x[0] === c.id && inSys(x[2])).sort((a, b) => b[3] - a[3])[0] || null;
     const yields = (mnData.yields || []).filter((y) => y[0] === c.id && inSys(y[1])).sort((a, b) => b[2] - a[2]);
+    // Without a price, refine it the balanced way.
     const tier = sell ? RG_TIERS.find((t) => sell.price >= t.min) : null;
-    const pick = tier?.pick(methods);
-    const alt = tier?.alt(methods);
-    return { c, ref, sell, raw, refinery: yields[0] || null, tier, pick, alt: alt && alt !== pick ? alt : null };
+    const byValue = tier ? tier.pick(methods) : rgBalanced(methods);
+    const pick = goal ? goal.pick(methods) : byValue;
+    const alt = goal ? (byValue !== pick ? byValue : null) : tier && tier.alt(methods) !== pick ? tier.alt(methods) : null;
+    return {
+      c, ref, sell, raw, refinery: yields[0] || null, tier, pick, alt,
+      why: goal ? goal.why : tier ? tier.why : 'Nobody reports buying it here: a balanced method, until you know what it\'s worth.',
+      altLabel: goal ? 'By what it\'s worth' : tier?.altLabel,
+    };
   }).sort((a, b) => (b.sell?.price || 0) - (a.sell?.price || 0) || a.c.name.localeCompare(b.c.name));
 
-  $('rg-summary').textContent = `${fmt(rows.length)} ores${system ? ` · prices and refineries in ${system}` : ''} · most valuable first`;
-  const RG_WORDS = { y: ['', 'Low yield', 'Medium yield', 'High yield'], cost: ['', 'Cheap', 'Medium cost', 'Expensive'], spd: ['', 'Slow', 'Medium speed', 'Fast'] };
-  const mLine = (m) => `<b>${esc(m.n)}</b> <span class="sub">· ${RG_WORDS.y[m.y]} · ${RG_WORDS.cost[m.cost]} · ${RG_WORDS.spd[m.spd]}</span>`;
+  $('rg-summary').textContent = `${fmt(rows.length)} goods to refine${system ? ` · prices and refineries in ${system}` : ''} · most valuable first`;
+  const mLine = (m) => `<div><span class="rg-pick">Pick: <b>${RG_WORDS.y[m.y]}</b> · <b>${RG_WORDS.spd[m.spd]}</b> · ${RG_WORDS.cost[m.cost]}</span></div><div>→ <b>${esc(m.n)}</b></div>`;
+  const row = (r) => {
+    const st = r.sell && mnTerminal(r.sell.tid);
+    const rt = r.refinery && mnTerminal(r.refinery[1]);
+    return `<tr>
+      <td><div class="loc">${esc(r.c.name)}</div><div class="sub">→ ${esc(r.ref.name)}${r.tier ? ` · <span class="${r.tier.cls}">${r.tier.label}</span>` : ''}</div></td>
+      <td class="num">${r.sell ? `<b>${fmt(r.sell.price)}</b> / SCU<div class="sub">${esc(st.n)}</div>` : '<span class="muted">nobody buys it here</span>'}</td>
+      <td class="rg-method">${r.pick ? `${mLine(r.pick)}<div class="sub">${r.why}</div>${r.alt ? `<div class="sub">${r.altLabel}: <b>${esc(r.alt.n)}</b> (<span>${RG_WORDS.y[r.alt.y]}</span>, <span>${RG_WORDS.spd[r.alt.spd]}</span>)</div>` : ''}` : '<span class="muted">—</span>'}</td>
+      <td>${rt ? `<div>${esc(rt.n)} <span class="${r.refinery[2] > 0 ? 'good' : r.refinery[2] < 0 ? 'bad' : ''}">${r.refinery[2] > 0 ? '+' : ''}${r.refinery[2]} %</span></div><div class="sub">${esc(rt.at)}</div>` : '<span class="muted">no yield bonus reported</span>'}</td>
+      <td class="num">${r.raw ? `${fmt(r.raw[3])} / SCU${r.sell ? `<div class="sub">refining × ${fmt1(r.sell.price / r.raw[3])}</div>` : ''}` : '<span class="muted">—</span>'}</td>
+      <td><button type="button" class="chip" data-rg-ore="${r.c.id}" title="Compare the refinery's quotes for this ore">Compare quotes →</button></td>
+    </tr>`;
+  };
   $('rg-table').innerHTML = rows.length ? `
-    <thead><tr><th>Ore</th><th class="num">Refined sells for</th><th>Refine it with</th><th>At this refinery</th><th class="num">Raw sells for</th><th></th></tr></thead>
-    <tbody>${rows.map((r) => {
-      const st = r.sell && mnTerminal(r.sell.tid);
-      const rt = r.refinery && mnTerminal(r.refinery[1]);
-      return `<tr>
-        <td><div class="loc">${esc(r.c.name)}</div><div class="sub">→ ${esc(r.ref.name)}${r.tier ? ` · <span class="${r.tier.cls}">${r.tier.label}</span>` : ''}</div></td>
-        <td class="num">${r.sell ? `<b>${fmt(r.sell.price)}</b> / SCU<div class="sub">${esc(st.n)}</div>` : '<span class="muted">nobody buys it here</span>'}</td>
-        <td class="rg-method">${r.pick ? `<div>${mLine(r.pick)}</div><div class="sub">${r.tier.why}</div>${r.alt ? `<div class="sub">${r.tier.altLabel}: <b>${esc(r.alt.n)}</b></div>` : ''}` : '<span class="muted">—</span>'}</td>
-        <td>${rt ? `<div>${esc(rt.n)} <span class="${r.refinery[2] > 0 ? 'good' : r.refinery[2] < 0 ? 'bad' : ''}">${r.refinery[2] > 0 ? '+' : ''}${r.refinery[2]} %</span></div><div class="sub">${esc(rt.at)}</div>` : '<span class="muted">no refinery reported</span>'}</td>
-        <td class="num">${r.raw ? `${fmt(r.raw[3])} / SCU${r.sell ? `<div class="sub">refining × ${fmt1(r.sell.price / r.raw[3])}</div>` : ''}` : '<span class="muted">—</span>'}</td>
-        <td><button type="button" class="chip" data-rg-ore="${r.c.id}" title="Compare the refinery's quotes for this ore">Compare quotes →</button></td>
-      </tr>`;
-    }).join('')}</tbody>` : '<tr><td class="empty">No refinery data yet.</td></tr>';
+    <thead><tr><th>Ore or good</th><th class="num">Refined sells for</th><th>What to pick at the terminal</th><th>At this refinery</th><th class="num">Raw sells for</th><th></th></tr></thead>
+    ${RG_KINDS.map((k) => {
+      const list = rows.filter((r) => k.test(r.c));
+      return list.length ? `<tbody><tr class="group-row"><th colspan="6">${k.label} <span class="sub">(${list.length})</span></th></tr>${list.map(row).join('')}</tbody>` : '';
+    }).join('')}` : '<tr><td class="empty">No refinery data yet.</td></tr>';
 
   $('rg-methods').innerHTML = `
     <thead><tr><th>Method</th><th>Yield</th><th>Cost</th><th>Speed</th><th>Use it for</th></tr></thead>
     <tbody>${methods.map((m) => {
-      const uses = RG_TIERS.filter((t) => t.pick(methods) === m).map((t) => t.label);
+      const uses = [
+        ...RG_TIERS.filter((t) => t.pick(methods) === m).map((t) => (t.min ? `<span>${t.label}</span> <span class="sub">(${fmt(t.min)}+ / SCU)</span>` : `<span>${t.label}</span> <span class="sub">(under ${fmt(RG_TIERS[1].min)} / SCU)</span>`)),
+        rgFast(methods) === m && 'The fastest', rgCheap(methods) === m && 'The cheapest', rgMostYield(methods) === m && 'The most output',
+      ].filter(Boolean);
       return `<tr><td class="loc">${esc(m.n)}</td>
         <td>${ratingCell(m.y, RATING.yield, true)}</td><td>${ratingCell(m.cost, RATING.cost, false)}</td><td>${ratingCell(m.spd, RATING.speed, true)}</td>
-        <td>${uses.length ? uses.join(' · ') : '<span class="muted">another method does the same job better</span>'}</td></tr>`;
+        <td>${uses.length ? [...new Set(uses)].join(' · ') : '<span class="muted">another method does the same job better</span>'}</td></tr>`;
     }).join('')}</tbody>`;
 }
 
@@ -322,6 +351,7 @@ function initMiningUi() {
   if (p.system && systems.includes(p.system)) $('mn-system').value = p.system;
   if (p.rsystem && systems.includes(p.rsystem)) $('rf-system').value = p.rsystem;
   if (p.gsystem && systems.includes(p.gsystem)) $('rg-system').value = p.gsystem;
+  if (p.ggoal && RG_GOALS[p.ggoal]) $('rg-goal').value = p.ggoal;
   if (p.age != null && [...$('mn-age').options].some((o) => o.value === p.age)) $('mn-age').value = p.age;
   if (p.scu) $('rf-scu').value = p.scu;
   mnUiReady = true;
@@ -426,7 +456,7 @@ $('rf-quotes').addEventListener('click', (e) => {
   location.hash = '#/tools/timers';
 });
 
-$('rg-system').addEventListener('change', () => { if (data && mnData) { renderRefGuide(); saveMiningPrefs(); } });
+['rg-system', 'rg-goal'].forEach((id) => $(id).addEventListener('change', () => { if (data && mnData) { renderRefGuide(); saveMiningPrefs(); } }));
 // "Compare quotes": the Refinery tab, with this ore and system picked.
 $('rg-table').addEventListener('click', (e) => {
   const b = e.target.closest('[data-rg-ore]');
