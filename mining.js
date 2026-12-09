@@ -200,6 +200,26 @@ function refinableOres() {
   return [...ids].map((id) => commoditiesById.get(id)).filter((c) => c && refinedOf(c.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// The quote rows: what each method gives for the quotes typed in, and the best ones.
+function rfQuoteRows(sell) {
+  const price = sell?.price || 0;
+  const rows = (mnData.methods || []).map((m) => {
+    const q = mnQuotes[m.c] || {};
+    const y = (Number(q.yc) || 0) / 100, cost = Number(q.cost) || 0; // y in SCU
+    const mins = (Number(q.h) || 0) * 60 + (Number(q.m) || 0);
+    const value = y * price;
+    const profit = y ? value - cost : null;
+    return { m, q, y, cost, mins, value, profit, perHour: profit != null && mins > 0 ? profit / (mins / 60) : null };
+  });
+  const filled = rows.filter((r) => r.profit != null);
+  const bestProfit = filled.reduce((a, r) => (!a || r.profit > a.profit ? r : a), null);
+  const bestRate = filled.filter((r) => r.perHour != null).reduce((a, r) => (!a || r.perHour > a.perHour ? r : a), null);
+  return { price, rows, bestProfit, bestRate };
+}
+const rfLabel = (r, bestProfit, bestRate) => (r === bestProfit ? '<div class="sub good">Most profit</div>' : r === bestRate ? '<div class="sub good">Most profit per hour</div>' : '');
+const rfTimer = (r) => (r.mins > 0 ? `<button class="chip" data-timer="${esc(r.m.c)}" title="Start a timer for this refinery job">⏱ Timer</button>` : '');
+let rfSell = null; // the best buyer of the refined good, kept for the in-place updates
+
 function renderRefinery() {
   const ores = refinableOres();
   setOptions($('rf-ore'), ores.map((c) => `<option value="${c.id}">${esc(c.name)} → ${esc(refinedOf(c.id).name)}</option>`).join(''));
@@ -226,18 +246,8 @@ function renderRefinery() {
 
   // The quote calculator: what the refinery terminal offers for each method.
   const sell = refined ? oreBuyers(refined.id, (tid) => !system || mnTerminal(tid).sys === system)[0] : null;
-  const price = sell?.price || 0;
-  const rows = (mnData.methods || []).map((m) => {
-    const q = mnQuotes[m.c] || {};
-    const y = (Number(q.yc) || 0) / 100, cost = Number(q.cost) || 0; // y in SCU
-    const mins = (Number(q.h) || 0) * 60 + (Number(q.m) || 0);
-    const value = y * price;
-    const profit = y ? value - cost : null;
-    return { m, q, y, cost, mins, value, profit, perHour: profit != null && mins > 0 ? profit / (mins / 60) : null };
-  });
-  const filled = rows.filter((r) => r.profit != null);
-  const bestProfit = filled.reduce((a, r) => (!a || r.profit > a.profit ? r : a), null);
-  const bestRate = filled.filter((r) => r.perHour != null).reduce((a, r) => (!a || r.perHour > a.perHour ? r : a), null);
+  rfSell = sell;
+  const { price, rows, bestProfit, bestRate } = rfQuoteRows(sell);
   $('rf-price').innerHTML = refined
     ? (sell ? `Refined <b>${esc(refined.name)}</b> sells for up to <b>${fmt(price)} aUEC / SCU</b> at ${esc(mnTerminal(sell.tid).n)} <span class="sub">(${ago(sell.at)})</span>.` : `Nobody reports buying ${esc(refined.name)}${system ? ` in ${esc(system)}` : ''}.`)
     : '';
@@ -245,15 +255,15 @@ function renderRefinery() {
     <thead><tr><th>Method</th><th>Yield</th><th>Cost</th><th>Speed</th><th class="num" title="As the terminal shows it: 100 cSCU = 1 SCU">Quoted yield (cSCU)</th><th class="num">Quoted cost (aUEC)</th><th>Time (h : min)</th><th class="num">Value refined</th><th class="num">Profit</th><th class="num">Profit / hour</th><th></th></tr></thead>
     <tbody>${rows.map((r) => `
       <tr class="${r === bestProfit ? 'top' : ''}" data-method="${esc(r.m.c)}">
-        <td><div class="loc">${esc(r.m.n)}</div>${r === bestProfit ? '<div class="sub good">Most profit</div>' : ''}${r === bestRate && r !== bestProfit ? '<div class="sub good">Most profit per hour</div>' : ''}</td>
+        <td><div class="loc">${esc(r.m.n)}</div><div data-out="label">${rfLabel(r, bestProfit, bestRate)}</div></td>
         <td>${ratingCell(r.m.y, RATING.yield, true)}</td><td>${ratingCell(r.m.cost, RATING.cost, false)}</td><td>${ratingCell(r.m.spd, RATING.speed, true)}</td>
-        <td class="num"><input class="mini" type="number" min="0" step="any" data-q="yc" value="${esc(r.q.yc ?? '')}" aria-label="Quoted yield in cSCU for ${esc(r.m.n)}">${r.y ? `<div class="sub">= ${fmt1(r.y, 2)} SCU</div>` : ''}</td>
+        <td class="num"><input class="mini" type="number" min="0" step="any" data-q="yc" value="${esc(r.q.yc ?? '')}" aria-label="Quoted yield in cSCU for ${esc(r.m.n)}"><div class="sub" data-out="scu">${r.y ? `= ${fmt1(r.y, 2)} SCU` : ''}</div></td>
         <td class="num"><input class="mini" type="number" min="0" step="1" data-q="cost" value="${esc(r.q.cost ?? '')}" aria-label="Quoted cost for ${esc(r.m.n)}"></td>
         <td><span class="hm"><input class="mini short" type="number" min="0" step="1" data-q="h" value="${esc(r.q.h ?? '')}" aria-label="Hours for ${esc(r.m.n)}"> : <input class="mini short" type="number" min="0" max="59" step="1" data-q="m" value="${esc(r.q.m ?? '')}" aria-label="Minutes for ${esc(r.m.n)}"></span></td>
         <td class="num" data-out="value">${r.y ? fmt(r.value) : '—'}</td>
         <td class="num ${r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : ''}" data-out="profit">${r.profit == null ? '—' : fmt(r.profit)}</td>
         <td class="num" data-out="rate">${r.perHour == null ? '—' : fmt(r.perHour)}</td>
-        <td>${r.mins > 0 ? `<button class="chip" data-timer="${esc(r.m.c)}" title="Start a timer for this refinery job">⏱ Timer</button>` : ''}</td>
+        <td data-out="timer">${rfTimer(r)}</td>
       </tr>`).join('')}</tbody>`;
   $('rf-scu-note').textContent = scu ? `${fmt(scu * 100)} cSCU = ${fmt1(scu, 2)} SCU of ${ore?.name || 'ore'}: a 100 % yield would give ${fmt1(scu, 2)} SCU worth ${fmt(scu * price)} aUEC.` : '';
 }
@@ -429,24 +439,27 @@ const rfRedraw = () => { if (data && mnData) { renderRefinery(); saveMiningPrefs
 $('rf-scu').addEventListener('input', rfRedraw);
 $('rf-clear').addEventListener('click', () => { mnQuotes = {}; rfRedraw(); });
 
-// Typing a quote only updates the numbers in that row's results, so the field keeps focus.
+// Typing a quote only changes the result cells: the inputs are never redrawn, so the cursor stays where it is.
 $('rf-quotes').addEventListener('input', (e) => {
   const tr = e.target.closest('tr[data-method]');
   if (!tr || !e.target.dataset.q) return;
   const code = tr.dataset.method;
   mnQuotes[code] = { ...(mnQuotes[code] || {}), [e.target.dataset.q]: e.target.value };
   saveMiningPrefs();
-  clearTimeout(rfRedraw.t);
-  rfRedraw.t = setTimeout(() => {
-    const active = document.activeElement;
-    const key = active?.dataset.q && active.closest('tr')?.dataset.method;
-    const caret = active?.selectionStart;
-    renderRefinery();
-    if (key) {
-      const again = $('rf-quotes').querySelector(`tr[data-method="${CSS.escape(key)}"] input[data-q="${active.dataset.q}"]`);
-      if (again) { again.focus(); try { again.setSelectionRange(caret, caret); } catch {} }
-    }
-  }, 400);
+  const { rows, bestProfit, bestRate } = rfQuoteRows(rfSell);
+  for (const r of rows) {
+    const row = $('rf-quotes').querySelector(`tr[data-method="${CSS.escape(r.m.c)}"]`);
+    if (!row) continue;
+    const set = (key, html) => { const el = row.querySelector(`[data-out="${key}"]`); if (el && el.innerHTML !== html) el.innerHTML = html; };
+    row.classList.toggle('top', r === bestProfit);
+    set('label', rfLabel(r, bestProfit, bestRate));
+    set('scu', r.y ? `= ${fmt1(r.y, 2)} SCU` : '');
+    set('value', r.y ? fmt(r.value) : '—');
+    set('profit', r.profit == null ? '—' : fmt(r.profit));
+    row.querySelector('[data-out="profit"]').className = `num ${r.profit > 0 ? 'good' : r.profit < 0 ? 'bad' : ''}`;
+    set('rate', r.perHour == null ? '—' : fmt(r.perHour));
+    set('timer', rfTimer(r));
+  }
 });
 $('rf-quotes').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-timer]');
